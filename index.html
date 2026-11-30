@@ -174,7 +174,7 @@ input[type=text],input[type=search],textarea,select{border-radius:14px;padding:1
 <path d="M404 96 l12 -34 12 34 34 12 -34 12 -12 34 -12 -34 -34 -12z" fill="#fff"/>
 <path d="M432 262 l7 -20 7 20 20 7 -20 7 -7 20 -7 -20 -20 -7z" fill="#fde047"/></symbol><symbol id="logo-icon" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#lg-bg)"/><rect width="512" height="512" rx="112" fill="url(#lg-sh)"/><use href="#logo-mark"/></symbol></svg>
 <a href="#app" class="skip">Skip to main content</a>
-<header><div class="brand-wrap"><button class="alt" id="menu" title="Menu" aria-label="Open study sets menu">☰</button><h1 aria-label="StudySpark"><svg class="logo" width="32" height="32" aria-hidden="true"><use href="#logo-mark"/></svg><span>Study</span><span class="sp">Spark</span></h1></div><nav id="topnav" class="topnav" aria-label="Main navigation" hidden><button class="top-tab on" data-top="home">🏠 <span>Home</span></button><button class="top-tab" data-top="social">🎮 <span>Games &amp; friends</span></button><button class="top-tab" data-top="ai">🤖 <span>AI</span></button></nav><div id="auth"></div></header>
+<header><div class="brand-wrap"><button class="alt" id="menu" title="Menu" aria-label="Open study sets menu">☰</button><h1 aria-label="StudySpark"><svg class="logo" width="32" height="32" aria-hidden="true"><use href="#logo-mark"/></svg><span>Study</span><span class="sp">Spark</span></h1></div><nav id="topnav" class="topnav" aria-label="Main navigation" hidden><button class="top-tab on" data-top="home">🏠 <span>Home</span></button><button class="top-tab" data-top="social">🎮 <span>Games &amp; friends</span></button><button class="top-tab" data-top="ai">🤖 <span>AI</span></button><button class="top-tab" data-top="avatar">🎨 <span>Avatar</span></button></nav><div id="auth"></div></header>
 <div id="offline" hidden>📴 You’re offline. Notes and flashcards still work; AI features need internet.</div>
 <div id="shell"><aside id="side"><nav id="snav" aria-label="Study sets and tools"></nav><div id="sfoot"><div class="timer"><span id="tmode" title="Focus timer">🎯</span> <b id="tm">25:00</b><span class="trow"><button class="ib" id="tgo" aria-label="Start or pause the timer">▶</button><button class="ib" id="trs" title="Reset" aria-label="Reset the timer">↺</button><button class="ib" id="tlen" title="Focus length">25m</button></span></div><div class="ficons"><button class="ib" id="badges" title="Streak and badges" aria-label="Streak and badges">🏅</button><button class="ib" id="gear" title="Settings" aria-label="Settings">⚙️</button><button class="ib" id="snd" title="Sound on or off" aria-label="Sound">🔊</button><button class="ib" id="more" title="More" aria-label="More options" aria-expanded="false">⋯</button></div><div id="moremenu" hidden><button class="sl" id="howto">❓ How to use</button><button class="sl" id="fbk">💬 Send feedback</button><button class="sl" id="privacy">🔒 Privacy &amp; terms</button><button class="sl" id="inst">📲 Get the app</button></div></div></aside><main id="app" tabindex="-1"></main></div>
 <div id="scrim"></div>
@@ -1049,6 +1049,7 @@ $("#topnav").onclick=e=>{
   if(b.dataset.top==="home")home();
   else if(b.dataset.top==="social")openSocial();
   else if(b.dataset.top==="ai")openAIWorkspace();
+  else if(b.dataset.top==="avatar")openAvatarStudio();
 };
 function renderSide(){
   const n=$("#snav"),sh=!!cur?.shared;
@@ -2118,6 +2119,49 @@ function openImport(target){
     }catch(x){$("#imgo").disabled=false;toast("Couldn’t import: "+(x.code||x.message))}
   };
   $("#imx").focus();
+}
+
+
+/* --- Avatar Studio --- */
+const AVATAR_BASES=[["human","🧑","Human"],["cat","🐱","Cat"],["dog","🐶","Dog"],["fox","🦊","Fox"],["panda","🐼","Panda"],["bunny","🐰","Bunny"],["bear","🐻","Bear"],["frog","🐸","Frog"],["penguin","🐧","Penguin"],["koala","🐨","Koala"],["lion","🦁","Lion"],["robot","🤖","Robot"],["unicorn","🦄","Unicorn"],["dragon","🐲","Dragon"]];
+const AVATAR_COLORS=[["#f5d0a9","Warm"],["#d9a477","Tan"],["#a96b45","Brown"],["#75452f","Deep"],["#f0c9b7","Rose"],["#d1d5db","Silver"],["#b7d9c8","Mint"],["#c7b5ed","Lilac"]];
+const AVATAR_ACCESSORIES=[["none","None"],["👑","Crown"],["🧢","Cap"],["🎩","Top hat"],["🎀","Bow"],["🧙","Wizard hat"],["🕶️","Sunglasses"],["👓","Glasses"],["🎧","Headphones"],["🌸","Flower"],["⭐","Star"]];
+const AVATAR_OUTFITS=[["👕","T-shirt"],["🧥","Jacket"],["🦺","Vest"],["🥋","Martial arts"],["👔","Formal"],["🧣","Scarf"],["🧶","Cozy sweater"],["🛡️","Armor"],["👗","Dress"],["🦸","Hero suit"]];
+const AVATAR_BACKGROUNDS=[["#dbeafe","Sky"],["#dcfce7","Mint"],["#fce7f3","Pink"],["#ede9fe","Lavender"],["#ffedd5","Peach"],["#1f2937","Night"],["#fef3c7","Sunshine"],["#e5e7eb","Cloud"]];
+const defaultAvatar=()=>({base:"human",color:"#f5d0a9",accessory:"none",glasses:"none",outfit:"👕",background:"#dbeafe"});
+let avatarDraft=null,avatarBusy=false;
+const avatarBase=()=>AVATAR_BASES.find(x=>x[0]===avatarDraft.base)||AVATAR_BASES[0];
+function avatarPreviewHTML(){
+ const b=avatarBase(),acc=avatarDraft.accessory==="none"?"":avatarDraft.accessory,glasses=avatarDraft.glasses==="none"?"":avatarDraft.glasses;
+ return '<div class="avatar-stage" style="--avatar-bg:'+esc(avatarDraft.background)+';--avatar-color:'+esc(avatarDraft.color)+'" aria-label="'+b[2]+' avatar preview"><div class="avatar-sparkle one">✦</div><div class="avatar-sparkle two">✧</div><div class="avatar-character"><span class="avatar-hat">'+acc+'</span><span class="avatar-face">'+b[1]+'</span><span class="avatar-glasses">'+glasses+'</span><span class="avatar-outfit">'+avatarDraft.outfit+'</span></div></div>';
+}
+function avatarOptionGroup(title,items,field,selected){
+ return '<section class="avatar-option"><h3>'+title+'</h3><div class="avatar-choice-grid">'+items.map(x=>'<button type="button" class="avatar-choice '+(selected===x[0]?"selected":"")+'" data-avatar-field="'+field+'" data-avatar-value="'+esc(x[0])+'" aria-pressed="'+(selected===x[0])+'">'+(field==="base"?'<span class="avatar-choice-icon">'+x[1]+'</span><span>'+x[2]+'</span>':field==="color"||field==="background"?'<span class="avatar-color-dot" style="--swatch:'+x[0]+'"></span><span>'+x[1]+'</span>':'<span class="avatar-choice-icon">'+(x[0]==="none"?"✕":x[0])+'</span><span>'+x[1]+'</span>')+'</button>').join("")+'</div></section>';
+}
+function renderAvatarStudio(){
+ if(!avatarDraft)return;
+ app.innerHTML='<section class="avatar-studio"><div class="avatar-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2>🎨 Avatar Studio</h2><p class="mute">Create a character that feels like you — or something completely different.</p></div><button class="alt" id="avatar-reset">↺ Reset</button></div><div class="avatar-layout"><aside class="avatar-preview-card"><div class="avatar-preview-label">LIVE PREVIEW</div><div id="avatar-preview">'+avatarPreviewHTML()+'</div><p class="avatar-preview-name">'+avatarBase()[2]+' adventurer</p><p class="mute">Your avatar is saved privately to your StudySpark account.</p><button id="avatar-save" class="avatar-save">Save avatar</button><p id="avatar-status" class="mute" aria-live="polite"></p></aside><div class="avatar-controls">'+avatarOptionGroup("1. Choose your base",AVATAR_BASES,"base",avatarDraft.base)+avatarOptionGroup("2. Choose a color",AVATAR_COLORS,"color",avatarDraft.color)+avatarOptionGroup("3. Add a head accessory",AVATAR_ACCESSORIES,"accessory",avatarDraft.accessory)+avatarOptionGroup("4. Add glasses",[["none","No glasses"],["👓","Glasses"],["🕶️","Sunglasses"],["🥽","Goggles"],["🤓","Nerdy"]],"glasses",avatarDraft.glasses)+avatarOptionGroup("5. Pick an outfit",AVATAR_OUTFITS,"outfit",avatarDraft.outfit)+avatarOptionGroup("6. Choose a background",AVATAR_BACKGROUNDS,"background",avatarDraft.background)+'</div></div></section>';
+ app.querySelectorAll("[data-avatar-field]").forEach(b=>b.onclick=()=>{avatarDraft[b.dataset.avatarField]=b.dataset.avatarValue;renderAvatarStudio()});
+ $("#avatar-reset").onclick=()=>{avatarDraft=defaultAvatar();renderAvatarStudio()};
+ $("#avatar-save").onclick=saveAvatar;
+}
+async function saveAvatar(){
+ if(!user||avatarBusy)return;
+ avatarBusy=true;const b=$("#avatar-save"),status=$("#avatar-status");b.disabled=true;b.textContent="Saving…";
+ try{
+  await setDoc(doc(db,"users",user.uid,"prefs","avatar"),{...avatarDraft,updated:Date.now()},{merge:true});
+  try{localStorage.setItem("ss_avatar_"+user.uid,JSON.stringify(avatarDraft))}catch(e){}
+  status.textContent="✓ Avatar saved!";toast("Avatar saved!");
+ }catch(e){status.textContent="Couldn’t save: "+(e.code||e.message);toast("Couldn’t save avatar: "+(e.code||e.message))}
+ avatarBusy=false;if($("#avatar-save")){$("#avatar-save").disabled=false;$("#avatar-save").textContent="Save avatar"}
+}
+async function openAvatarStudio(){
+ if(!user)return toast("Sign in to create an avatar.");
+ stopListen();stopGame();cur=null;socialOpen=false;setTopPage("avatar");renderSide();avatarDraft=defaultAvatar();
+ try{const cached=JSON.parse(localStorage.getItem("ss_avatar_"+user.uid)||"null");if(cached)avatarDraft={...defaultAvatar(),...cached}}catch(e){}
+ app.innerHTML='<div class="card"><p>Loading your avatar…</p></div>';
+ try{const d=await getDoc(doc(db,"users",user.uid,"prefs","avatar"));if(d.exists())avatarDraft={...defaultAvatar(),...d.data()}}catch(e){}
+ renderAvatarStudio();
 }
 
 function openAIWorkspace(){
