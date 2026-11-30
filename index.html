@@ -128,6 +128,7 @@ h1{display:inline-flex;align-items:center;gap:2px;font-weight:800;letter-spacing
 h1 .sp{background:linear-gradient(180deg,#fffbd0,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
 .logo{display:inline-block;flex:none}.herologo{text-align:center;margin:2px 0 6px}.herologo .logo{filter:drop-shadow(0 8px 18px #5b4bdb66);animation:floaty 4s ease-in-out infinite}
 .gbar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:8px}.gbar i{display:block;height:100%;background:linear-gradient(90deg,#10b981,#f59e0b,#ef4444);transition:width 1s linear;animation:none}
+.hmw{display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center;margin:16px 0;font-size:1.6rem;font-weight:700}.hmw span{min-width:1.2em;text-align:center;border-bottom:3px solid currentColor;line-height:1.4}.hmw span.sp{border:0;min-width:.6em}.hmw span.missed{font-style:italic;border-bottom-style:dashed}.hmk{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.hk{width:2.5rem;padding:8px 0;margin:0}.hk.right{background:var(--ok);color:var(--on-ok)}.hk.wrong{background:var(--bad);color:var(--on-bad)}.hk:disabled{opacity:1}.hk.wrong::after{content:"\2717";font-size:.7em}.hk.right::after{content:"\2713";font-size:.7em}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mt{width:100%;margin:4px 0;text-align:left}.mt.on{background:var(--brand);color:var(--onb)}.mt.done{opacity:.35}
 .lbr{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px}.lbr.me{background:color-mix(in srgb,var(--brand) 14%,transparent)}.gcard{min-height:150px}
 .duel{display:flex;align-items:center;gap:10px;margin:8px 0}.fighter{flex:1}.hp{height:14px;background:var(--line);border-radius:8px;overflow:hidden;margin:4px 0}.hp i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#f59e0b 50%,#10b981);transition:width .6s}
@@ -322,7 +323,7 @@ function cleanSet(x){
   const visuals=v0?{steps:BKo(v0.steps),compare:BKo(v0.compare),timeline:Array.isArray(v0.timeline)?v0.timeline.slice(0,20):null,images:BKa(v0.images,12).filter(i=>i&&typeof i.src==="string"&&i.src.startsWith("https://upload.wikimedia.org/")).map(i=>({src:i.src.slice(0,500),page:BKs(i.page,500).startsWith("https://commons.wikimedia.org/")?i.page.slice(0,500):"https://commons.wikimedia.org/",credit:BKs(i.credit,100),lic:BKs(i.lic,100),caption:BKs(i.caption,200)})),resolved:true}:null;
   const dialogues=d0&&Array.isArray(d0.items)?{lang:BKs(d0.lang,12),items:d0.items.slice(0,6).filter(BKo).map(i=>({title:BKs(i.title,100),lines:BKa(i.lines,20).filter(BKo).map(l=>({speaker:BKs(l.speaker,40),text:BKs(l.text,400),translation:BKs(l.translation,400)}))}))}:null;
   return JSON.parse(JSON.stringify({title:BKs(x.title,120).trim()||"Restored set",created:Number.isFinite(+x.created)&&+x.created>0?+x.created:Date.now(),text:BKs(x.text,60000),notes,
-    cards:BKa(x.cards,500).filter(c=>c&&typeof c.front==="string"&&typeof c.back==="string").map(c=>({front:c.front.slice(0,300),back:c.back.slice(0,500),box:Math.max(0,Math.min(4,+c.box||0)),...(+c.due>0?{due:+c.due}:{})})),
+    cards:BKa(x.cards,500).filter(c=>c&&typeof c.front==="string"&&typeof c.back==="string").map(c=>({front:c.front.slice(0,300),back:c.back.slice(0,500),box:Math.max(0,Math.min(4,+c.box||0)),...(+c.due>0?{due:+c.due}:{}),...(c.star===true?{star:true}:{})})),
     quiz:BKa(x.quiz,300).map(cleanQuizItem).filter(Boolean),lastScore:x.lastScore==null||!Number.isFinite(+x.lastScore)?null:+x.lastScore,meta,visuals,dialogues}));
 }
 function cleanSettings(o){
@@ -737,8 +738,8 @@ function cards(p){
       catch(e){toast(e.message);b.disabled=false;b.textContent="Generate flashcards"}};
     return;
   }
-  let queue=[],total=0,flip=false,hfOn=false;
-  const begin=every=>{queue=all.map((_,i)=>i).filter(i=>every||dueNow(all[i]));total=queue.length};
+  let queue=[],total=0,flip=false,hfOn=false,starOnly=false;
+  const begin=(every,star)=>{starOnly=!!star;queue=all.map((_,i)=>i).filter(i=>star?all[i].star:(every||dueNow(all[i])));total=queue.length};
   const csv=()=>{
     const t=all.map(c=>[c.front,c.back].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download=(cur.title||"flashcards").replace(/[^\w-]+/g,"_")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -757,17 +758,17 @@ function cards(p){
   const draw=()=>{
     if(!queue.length){
       const next=!dated(cur)?null:all.map(c=>c.due).filter(d=>d>Date.now()).sort((a,b)=>a-b)[0];
-      p.innerHTML=`<div class="card hero"><h2>🎉 All caught up!</h2><p>${total?`You reviewed ${total} card${total>1?"s":""}.`:"No cards are due right now."}</p>${next?`<p class="mute">Next review: ${esc(new Date(next).toLocaleString())}</p>`:""}${tipHtml("space")}<button id="all">Study all cards anyway</button> <button class="alt" id="csv">⬇️ Export CSV</button></div>`;
-      $("#all").onclick=()=>{begin(true);flip=false;draw()};$("#csv").onclick=csv;return;
+      p.innerHTML=`<div class="card hero"><h2>🎉 All caught up!</h2><p>${total?`You reviewed ${total} card${total>1?"s":""}.`:"No cards are due right now."}</p>${next?`<p class="mute">Next review: ${esc(new Date(next).toLocaleString())}</p>`:""}${tipHtml("space")}<button id="all">Study all cards anyway</button> ${all.some(x=>x.star)?`<button class="alt" id="stm">⭐ Study starred (${all.filter(x=>x.star).length})</button> `:""}<button class="alt" id="csv">⬇️ Export CSV</button></div>`;
+      $("#all").onclick=()=>{begin(true);flip=false;draw()};if($("#stm"))$("#stm").onclick=()=>{begin(false,true);flip=false;draw()};$("#csv").onclick=csv;return;
     }
     const c=all[queue[0]];
-    p.innerHTML=`<p class="mute">${queue.length} left · ${all.filter(dueNow).length} due · mastered ${all.filter(x=>x.box>=3).length} of ${all.length}</p><div class="bar"><i style="width:${total?100*(total-queue.length)/total:0}%"></i></div>
+    p.innerHTML=`<p class="mute">${starOnly?"⭐ Starred cards · ":""}${queue.length} left · ${all.filter(dueNow).length} due · mastered ${all.filter(x=>x.box>=3).length} of ${all.length}</p><div class="bar"><i style="width:${total?100*(total-queue.length)/total:0}%"></i></div>
     <div class="card fc ${flip?"back":""}" id="fc" role="button" tabindex="0" aria-label="Flashcard. Press Enter to flip.">${esc(flip?c.back:c.front)}</div><p class="mute" style="margin:6px 0">Tap the card to flip</p>
     <button class="alt" id="no">Still learning</button> <button id="yes" data-nosfx>Got it</button>
-    <div class="tools">${TTS?`<button class="alt ib2" id="rd" title="Read this side aloud" aria-label="Read this side aloud">🔊</button><button class="alt ib2" id="hf" title="${hfOn?"Stop hands-free":"Hands-free mode"}" aria-label="${hfOn?"Stop hands-free":"Hands-free mode"}">${hfOn?"⏹":"🎧"}</button>`:""}${user?'<button class="alt ib2" id="xpl" title="Explain differently" aria-label="Explain differently">💡</button>':""}<button class="alt ib2" id="csv" title="Export flashcards as CSV" aria-label="Export flashcards as CSV">⬇️</button></div>`;
+    <div class="tools">${TTS?`<button class="alt ib2" id="rd" title="Read this side aloud" aria-label="Read this side aloud">🔊</button><button class="alt ib2" id="hf" title="${hfOn?"Stop hands-free":"Hands-free mode"}" aria-label="${hfOn?"Stop hands-free":"Hands-free mode"}">${hfOn?"⏹":"🎧"}</button>`:""}${user?'<button class="alt ib2" id="xpl" title="Explain differently" aria-label="Explain differently">💡</button>':""}<button class="alt ib2" id="star" title="${c.star?"Remove star":"Star this card to study it again later"}" aria-label="${c.star?"Remove star from this card":"Star this card"}" aria-pressed="${!!c.star}">${c.star?"⭐":"☆"}</button><button class="alt ib2" id="csv" title="Export flashcards as CSV" aria-label="Export flashcards as CSV">⬇️</button></div>`;
     $("#fc").onclick=()=>{hfOn=false;stopListen();sfx.flip();flip=!flip;draw()};$("#fc").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#fc").click()}};$("#fc").focus({preventScroll:true});
     if($("#rd")){$("#rd").onclick=()=>{stopListen();speakOnce(flip?c.back:c.front,ttsLang())};$("#hf").onclick=()=>{if(hfOn){hfOn=false;stopListen();draw()}else runHF()}}
-    if($("#xpl"))$("#xpl").onclick=()=>openExplain({kind:"card",a:c.front,b:c.back});$("#csv").onclick=csv;
+    if($("#xpl"))$("#xpl").onclick=()=>openExplain({kind:"card",a:c.front,b:c.back});$("#star").onclick=()=>{if(c.star)delete c.star;else c.star=true;save({cards:all});draw();const b=$("#star");if(b)b.focus({preventScroll:true})};$("#csv").onclick=csv;
     $("#yes").onclick=()=>{hfOn=false;stopListen();markActive("cards");sfx.correct();c.box=Math.min(4,(c.box||0)+1);c.due=Date.now()+interval(c.box);queue.shift();flip=false;save({cards:all});swipe("swr")};
     $("#no").onclick=()=>{hfOn=false;stopListen();markActive("cards");c.box=0;c.due=Date.now();queue.push(queue.shift());flip=false;save({cards:all});swipe("swl")};
   };
@@ -1570,7 +1571,7 @@ const HOWTO=[
  ["🤖 Get help",["The 🤖 tutor gives hints and explanations, not homework answers.","Highlight text and tap <b>Ask AI</b>, or press 💡 on a concept or flashcard to see it explained another way and turn it into flashcards or quiz questions."]],
  ["📅 Stay on track",["Pick a <b>learn-by date</b> under <b>More → 📊 Progress</b> to get a daily plan.","Your 🔥 streak and 🏅 badges are in the sidebar. The ⏱ timer helps you focus in short rounds.","<b>⋯ → Study guide (PDF)</b> makes a printable summary."]],
  ["⚙️ Make it yours",["<b>Settings</b> has themes, fonts (including dyslexia-friendly), text size, sound and quiz options.","<b>⋯ → Get the app</b> adds StudySpark to your home screen. Sets you have opened still work offline."]],
- ["🎮 Games &amp; friends",["Every set has a <b>🎮 Games</b> tab with <b>⚡ Speed Round</b> and <b>🧩 Match</b>, played with your own flashcards and questions.","Open <b>🎮 Games &amp; friends</b> in the sidebar to get a private friend code, add friends, and challenge them. Each challenge has a leaderboard.","<b>⚔️ Quiz Duel</b>: answer right to Attack or Block; answer wrong and you wait and see what your opponent did. Practise against a bot or duel a friend.","It’s optional, there’s no chat, and you can block or remove anyone."]],
+ ["🎮 Games &amp; friends",["Every set has a <b>🎮 Games</b> tab with <b>⚡ Speed Round</b>, <b>🧩 Match</b> and <b>🔤 Hangman</b>, played with your own flashcards and questions.","Open <b>🎮 Games &amp; friends</b> in the sidebar to get a private friend code, add friends, and challenge them. Each challenge has a leaderboard.","<b>⚔️ Quiz Duel</b>: answer right to Attack or Block; answer wrong and you wait and see what your opponent did. Practise against a bot or duel a friend.","It’s optional, there’s no chat, and you can block or remove anyone."]],
  ["🔒 Keep it safe",["Back up your sets in <b>Settings → Your data</b>. You can also delete everything there.","<b>⋯ → Share</b> makes a read-only link for classmates or a teacher. Stop sharing any time.","Don’t put private information in your notes."]],
  ["❓ Something wrong?",["If a set doesn’t generate, try again or use shorter notes. Daily limits reset at midnight UTC.","The AI can make mistakes, so check it against your notes. Fix cards and questions under <b>More → ✏️ Edit</b>.","Tell us what’s broken or confusing with <b>⋯ → 💬 Send feedback</b>."]]];
 const howtoBody=()=>HOWTO.map(([h,l])=>`<h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul>`).join("");
@@ -1793,6 +1794,43 @@ function runSpeed(items,done){
   GM.t=setInterval(()=>{left--;const e=$("#gt");if(e)e.textContent=left;const bar=$("#game .gbar i");if(bar)bar.style.width=Math.max(0,100*left/T)+"%";if(left<=0)end()},1000);
   draw();
 }
+const hmNorm=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function hangmanPool(st,n=6){
+  const seen=new Set(),out=[];
+  for(const c of shuf((st.cards||[]).filter(c=>c.front&&c.back))){
+    const term=String(c.front).trim(),k=hmNorm(term),letters=(k.match(/[a-z]/g)||[]).length;
+    if(term.length>28||letters<3||seen.has(k))continue;seen.add(k);out.push({term,hint:clip(c.back,170)});if(out.length>=n)break;
+  }
+  return out;
+}
+function runHangman(items,done){
+  stopGame();const LIVES=6;let i=0,score=0,solved=0,lost=0,lives=LIVES,guessed=new Set(),lock=false,over=false;
+  const onKey=e=>{if(e.ctrlKey||e.metaKey||e.altKey||lock||over)return;const k=hmNorm(e.key);if(k.length===1&&/[a-z]/.test(k)&&$("#game")){const b=$("#game").querySelector('[data-l="'+k+'"]');if(b&&!b.disabled){e.preventDefault();guess(k)}}};
+  document.addEventListener("keydown",onKey);GM.off=()=>document.removeEventListener("keydown",onKey);
+  const end=()=>{if(over)return;over=true;stopGame();done({score,right:solved,wrong:lost})};
+  const cells=(term,reveal)=>[...term].map(ch=>{const n=hmNorm(ch)[0]||"";if(!/[a-z]/.test(n))return ch===" "?'<span class="sp" aria-hidden="true"></span>':`<span>${esc(ch)}</span>`;const show=reveal||guessed.has(n);return `<span class="${reveal&&!guessed.has(n)?"missed":""}">${show?esc(ch):"&nbsp;"}</span>`}).join("");
+  const spoken=term=>[...term].map(ch=>{const n=hmNorm(ch)[0]||"";return /[a-z]/.test(n)?(guessed.has(n)?ch:"blank"):(ch===" "?"space":ch)}).join(", ");
+  const next=()=>{lock=false;i++;guessed=new Set();lives=LIVES;if(i>=items.length)end();else draw()};
+  const guess=k=>{
+    const it=items[i];if(lock||over||guessed.has(k))return;guessed.add(k);
+    const hit=hmNorm(it.term).includes(k);
+    if(hit)sfx.pop();else{lives--;sfx.wrong()}
+    const won=[...hmNorm(it.term)].every(ch=>!/[a-z]/.test(ch)||guessed.has(ch));
+    if(won){lock=true;solved++;score+=100+lives*20;sfx.correct();draw(true);setTimeout(next,1000)}
+    else if(lives<=0){lock=true;lost++;draw(false);setTimeout(next,1800)}
+    else draw();
+  };
+  const draw=ended=>{
+    if(over)return;const it=items[i],state=ended===true?"won":ended===false?"lost":"play";
+    $("#game").innerHTML=`<div class="row"><b>Word ${i+1} of ${items.length}</b><b>⭐ ${score}</b><b aria-label="${lives} lives left">${"❤️".repeat(lives)}${"🖤".repeat(LIVES-lives)}</b></div>
+    <div class="card"><p class="mute" style="margin:0">Guess the term for:</p><b style="font-size:1.1rem">${esc(it.hint)}</b></div>
+    <div class="hmw" role="img" aria-label="${esc(spoken(it.term))}">${cells(it.term,state!=="play")}</div>
+    <p id="hmst" class="mute" role="status" aria-live="polite" style="text-align:center;min-height:1.4em">${state==="won"?"✅ Got it!":state==="lost"?"It was: "+esc(it.term):""}</p>
+    <div class="hmk">${"abcdefghijklmnopqrstuvwxyz".split("").map(l=>{const used=guessed.has(l),hit=used&&hmNorm(it.term).includes(l);return `<button class="alt hk ${used?(hit?"right":"wrong"):""}" data-l="${l}" ${used||state!=="play"?"disabled":""} aria-label="${l.toUpperCase()}${used?(hit?", correct":", wrong"):""}">${l.toUpperCase()}</button>`}).join("")}</div>`;
+    $("#game").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>guess(b.dataset.l));
+  };
+  draw();
+}
 function runMatch(pairs,done){
   stopGame();const L=shuf(pairs.map((p,k)=>({k,t:p.a}))),R=shuf(pairs.map((p,k)=>({k,t:p.b})));
   let sel=null,mist=0,over=false;const solved=new Set(),t0=Date.now();
@@ -1812,17 +1850,17 @@ function runMatch(pairs,done){
 /* --- playing: solo and challenge --- */
 function startGame(kind,items,onDone,title){
   socialOpen=false;stopListen();stopGame();
-  app.innerHTML=`<p><button class="alt" id="gq">← Leave game</button></p><h2>${kind==="speed"?"⚡ Speed Round":"🧩 Match"}${title?` <small class="mute">· ${esc(clip(title,40))}</small>`:""}</h2><div id="game"></div>`;
+  app.innerHTML=`<p><button class="alt" id="gq">← Leave game</button></p><h2>${kind==="speed"?"⚡ Speed Round":kind==="hangman"?"🔤 Hangman":"🧩 Match"}${title?` <small class="mute">· ${esc(clip(title,40))}</small>`:""}</h2><div id="game"></div>`;
   $("#gq").onclick=()=>{stopGame();if(cur){study()}else openSocial()};
-  (kind==="speed"?runSpeed:runMatch)(items,onDone);
+  (kind==="speed"?runSpeed:kind==="hangman"?runHangman:runMatch)(items,onDone);
 }
 function playSolo(kind){
-  const items=kind==="speed"?speedPool(cur):matchPool(cur);
+  const items=kind==="speed"?speedPool(cur):kind==="hangman"?hangmanPool(cur):matchPool(cur);
   startGame(kind,items,r=>{
     const prev=cur.meta?.games?.[kind]?.best||0,isBest=r.score>prev;
     if(isBest){cur.meta={...(cur.meta||{}),games:{...(cur.meta?.games||{}),[kind]:{best:r.score,at:Date.now()}}};save({meta:cur.meta})}
     markActive("game");if(isBest&&r.score>0){sfx.win();confetti()}
-    const detail=kind==="speed"?`${r.right} right, ${r.wrong} wrong, best streak ${r.bestStreak}`:`${r.mist} mistake${r.mist===1?"":"s"}, ${r.secs} seconds`;
+    const detail=kind==="speed"?`${r.right} right, ${r.wrong} wrong, best streak ${r.bestStreak}`:kind==="hangman"?`${r.right} word${r.right===1?"":"s"} solved, ${r.wrong} missed`:`${r.mist} mistake${r.mist===1?"":"s"}, ${r.secs} seconds`;
     $("#game").innerHTML=`<div class="card hero"><h2>${isBest&&r.score>0?"🎉 New best!":"Nice game!"}</h2><p style="font-size:1.6rem;margin:4px 0"><b>${r.score}</b> points</p><p class="mute">${detail} · your best: ${Math.max(prev,r.score)}</p><p><button id="ag">▶ Play again</button> <button class="alt" id="bk2">Back to games</button></p></div>`;
     $("#ag").onclick=()=>playSolo(kind);$("#bk2").onclick=()=>{tab="games";study()};
   },cur.title);
@@ -1856,10 +1894,10 @@ function showBoard(c){
 }
 /* --- the Games tab inside a set --- */
 function gamesTab(p){
-  const sp=speedPool(cur).length,mp=matchPool(cur).length,g=cur.meta?.games||{},own=!cur.shared&&cur.id;
-  const tile=(k,ico,name,desc,ok,need)=>`<div class="card gcard"><h3 style="margin-top:0">${ico} ${name}</h3><p class="mute">${desc}</p><p>Your best: <b>${g[k]?.best??"—"}</b></p>${ok?`<button data-g="${k}">▶ Play</button>${SOCIAL_ENABLED&&own&&user?` <button class="alt" data-c="${k}">👥 Challenge friends</button>`:""}`:`<p class="mute">${need}</p>`}</div>`;
+  const sp=speedPool(cur).length,mp=matchPool(cur).length,hp=hangmanPool(cur).length,g=cur.meta?.games||{},own=!cur.shared&&cur.id;
+  const tile=(k,ico,name,desc,ok,need,chal=true)=>`<div class="card gcard"><h3 style="margin-top:0">${ico} ${name}</h3><p class="mute">${desc}</p><p>Your best: <b>${g[k]?.best??"—"}</b></p>${ok?`<button data-g="${k}">▶ Play</button>${SOCIAL_ENABLED&&own&&user&&chal?` <button class="alt" data-c="${k}">👥 Challenge friends</button>`:""}`:`<p class="mute">${need}</p>`}</div>`;
   const dp=speedPool(cur,10).length,dtile=`<div class="card gcard"><h3 style="margin-top:0">⚔️ Quiz Duel</h3><p class="mute">Answer right to <b>Attack</b> or <b>Block</b>. Answer wrong and you just wait and see what your opponent did. Last one standing wins.</p>${dp>=4?`<button data-d="bot">▶ Practice vs bot</button>${SOCIAL_ENABLED&&own&&user?` <button class="alt" data-d="friend">👥 Duel a friend</button>`:""}`:`<p class="mute">Needs at least 4 flashcards (or multiple-choice questions) with different answers.</p>`}</div>`;
-  p.innerHTML=`<div class="grid">${tile("speed","⚡","Speed Round","60 seconds. Pick the right answer as fast as you can. Streaks earn bonus points.",sp>=4,"Needs at least 4 flashcards (or multiple-choice questions) with different answers.")}${tile("match","🧩","Match","Match each term to its definition. Faster and fewer mistakes score higher.",mp>=4,"Needs at least 4 flashcards.")}${dtile}</div>
+  p.innerHTML=`<div class="grid">${tile("speed","⚡","Speed Round","60 seconds. Pick the right answer as fast as you can. Streaks earn bonus points.",sp>=4,"Needs at least 4 flashcards (or multiple-choice questions) with different answers.")}${tile("match","🧩","Match","Match each term to its definition. Faster and fewer mistakes score higher.",mp>=4,"Needs at least 4 flashcards.")}${tile("hangman","🔤","Hangman","Guess each term from its definition, one letter at a time. 6 words, 6 lives each.",hp>=4,"Needs at least 4 flashcards with short terms written in the Latin alphabet.",false)}${dtile}</div>
   <p class="mute">Games use the flashcards and questions in this set.</p>`;
   p.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>playSolo(b.dataset.g));
   p.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>openChallengeSetup(b.dataset.c));
