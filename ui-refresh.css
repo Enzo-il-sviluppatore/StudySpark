@@ -90,3 +90,5 @@ body.ai-mode #shell main{max-width:1050px;margin:0 auto;width:100%;padding-top:c
 .avatar-color-dot{width:27px;height:27px;border-radius:50%;background:var(--swatch);border:2px solid #0002;box-shadow:inset 0 0 0 1px #fff8}
 @media(max-width:850px){.avatar-layout{grid-template-columns:1fr}.avatar-preview-card{position:static}.avatar-stage{height:230px}}
 @media(max-width:480px){.avatar-heading{align-items:center}.avatar-heading h2{font-size:1.4rem}.avatar-option{padding:14px}.avatar-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.avatar-choice{min-width:0}}
+
+.avatar-character::before{content:"";position:absolute;width:132px;height:132px;border-radius:50%;background:var(--avatar-color);opacity:.62;z-index:-1;box-shadow:0 0 0 10px color-mix(in srgb,var(--avatar-color) 28%,transparent)}
