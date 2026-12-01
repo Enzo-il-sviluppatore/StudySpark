@@ -104,3 +104,14 @@ body.ai-mode #shell main{max-width:1050px;margin:0 auto;width:100%;padding-top:c
 .avatar-character-art .avatar-hat{top:-18px}
 .avatar-character-art .avatar-glasses{top:48px}
 .avatar-character-art .avatar-outfit{bottom:-12px;font-size:34px}
+
+
+/* Brain Tower Defense + buddy evolution */
+.buddy-evo-card{display:flex;align-items:center;gap:16px;background:linear-gradient(115deg,color-mix(in srgb,var(--brand) 10%,var(--card)),var(--card));border-color:color-mix(in srgb,var(--brand) 25%,var(--line))}
+.buddy-evo-avatar{width:76px;height:76px;flex:none;border-radius:22px;display:grid;place-items:center;font-size:2.8rem;background:color-mix(in srgb,var(--brand) 13%,var(--card));box-shadow:inset 0 0 0 1px var(--line)}
+.buddy-evo-info{flex:1;min-width:0}.buddy-evo-info h3{margin:0 0 3px}.buddy-evo-info p{margin:0 0 7px}
+.buddy-xp-track{height:9px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 4px}.buddy-xp-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),#0ea5e9);transition:width .3s}
+.buddy-panel{max-width:600px}.buddy-big{text-align:center;font-size:5rem;padding:12px}.buddy-stage-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.buddy-stage{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border:1px solid var(--line);border-radius:12px;opacity:.55;text-align:center}.buddy-stage.unlocked{opacity:1;background:color-mix(in srgb,var(--brand) 9%,var(--card));border-color:color-mix(in srgb,var(--brand) 30%,var(--line))}.buddy-stage span{font-size:1.8rem}.buddy-stage b{font-size:.82rem}.buddy-stage small{font-size:.7rem;color:var(--mute)}
+.tower-panel{max-width:560px}.tower-arena{height:135px;border-radius:16px;background:linear-gradient(135deg,#182d50,#365c83);display:flex;align-items:center;justify-content:space-around;color:white;margin:14px 0;position:relative;overflow:hidden}.tower-arena:after{content:"";position:absolute;left:0;right:0;bottom:0;height:25px;background:#28543c}.tower-base,.tower-enemy{z-index:1;text-align:center;font-size:3rem;display:flex;flex-direction:column;align-items:center}.tower-base small,.tower-enemy small{font-size:.65rem;font-weight:800;letter-spacing:.08em}.tower-stats{display:flex;justify-content:space-around;padding:10px;background:var(--bg);border-radius:12px;font-weight:700}.tower-answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tower-answers button{min-height:52px}.tower-result{text-align:center;font-size:4rem;padding:18px}
+@media(max-width:560px){.buddy-evo-card{flex-wrap:wrap}.buddy-evo-card #buddy-details{width:100%}.buddy-stage-list{grid-template-columns:repeat(3,minmax(0,1fr))}.tower-answers{grid-template-columns:1fr}}
