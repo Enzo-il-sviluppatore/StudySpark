@@ -92,3 +92,15 @@ body.ai-mode #shell main{max-width:1050px;margin:0 auto;width:100%;padding-top:c
 @media(max-width:480px){.avatar-heading{align-items:center}.avatar-heading h2{font-size:1.4rem}.avatar-option{padding:14px}.avatar-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.avatar-choice{min-width:0}}
 
 .avatar-character::before{content:"";position:absolute;width:132px;height:132px;border-radius:50%;background:var(--avatar-color);opacity:.62;z-index:-1;box-shadow:0 0 0 10px color-mix(in srgb,var(--avatar-color) 28%,transparent)}
+
+
+/* AI-generated starter character art */
+.avatar-choice-art{display:block;width:44px;height:56px;background-image:url("assets/avatars/starter-pack.webp");background-size:300% 100%;background-repeat:no-repeat;background-position:0 0}
+.avatar-art-human{background-position:0 0!important}
+.avatar-art-cat{background-position:50% 0!important}
+.avatar-art-dog{background-position:100% 0!important}
+.avatar-face-art{display:block;width:110px;height:220px;background-image:url("assets/avatars/starter-pack.webp");background-size:300% 100%;background-repeat:no-repeat;line-height:0;font-size:0}
+.avatar-character-art{min-height:220px}
+.avatar-character-art .avatar-hat{top:-18px}
+.avatar-character-art .avatar-glasses{top:48px}
+.avatar-character-art .avatar-outfit{bottom:-12px;font-size:34px}

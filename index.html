@@ -159,7 +159,7 @@ input[type=text],input[type=search],textarea,select{border-radius:14px;padding:1
 .sh{font-size:.78rem;margin:18px 8px 6px;letter-spacing:.1em}.timer{border-radius:16px;padding:8px 12px}.ficons .ib{padding:9px 10px}
 @media(max-width:800px){#side{width:min(340px,88vw)}#shell main{padding:18px 16px 90px}.card{padding:18px}h2{font-size:1.45rem}}
 </style>
-<link rel="stylesheet" href="ui-refresh.css">
+<link rel="stylesheet" href="ui-refresh.css?v=avatar-art-1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d1fa3"/><stop offset=".5" stop-color="#5b4bdb"/><stop offset="1" stop-color="#e2399a"/></linearGradient><radialGradient id="lg-sh" cx=".5" cy=".38" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -2133,10 +2133,12 @@ let avatarDraft=null,avatarBusy=false;
 const avatarBase=()=>AVATAR_BASES.find(x=>x[0]===avatarDraft.base)||AVATAR_BASES[0];
 function avatarPreviewHTML(){
  const b=avatarBase(),acc=avatarDraft.accessory==="none"?"":avatarDraft.accessory,glasses=avatarDraft.glasses==="none"?"":avatarDraft.glasses;
- return '<div class="avatar-stage" style="--avatar-bg:'+esc(avatarDraft.background)+';--avatar-color:'+esc(avatarDraft.color)+'" aria-label="'+b[2]+' avatar preview"><div class="avatar-sparkle one">✦</div><div class="avatar-sparkle two">✧</div><div class="avatar-character"><span class="avatar-hat">'+acc+'</span><span class="avatar-face">'+b[1]+'</span><span class="avatar-glasses">'+glasses+'</span><span class="avatar-outfit">'+avatarDraft.outfit+'</span></div></div>';
+ const art=["human","cat","dog"].includes(avatarDraft.base);
+ const faceClass=art?"avatar-face-art avatar-art-"+avatarDraft.base:"avatar-face";
+ return '<div class="avatar-stage" style="--avatar-bg:'+esc(avatarDraft.background)+';--avatar-color:'+esc(avatarDraft.color)+'" aria-label="'+b[2]+' avatar preview"><div class="avatar-sparkle one">✦</div><div class="avatar-sparkle two">✧</div><div class="avatar-character '+(art?"avatar-character-art":"")+'"><span class="avatar-hat">'+acc+'</span><span class="'+faceClass+'">'+(art?"":b[1])+'</span><span class="avatar-glasses">'+glasses+'</span><span class="avatar-outfit">'+avatarDraft.outfit+'</span></div></div>';
 }
 function avatarOptionGroup(title,items,field,selected){
- return '<section class="avatar-option"><h3>'+title+'</h3><div class="avatar-choice-grid">'+items.map(x=>'<button type="button" class="avatar-choice '+(selected===x[0]?"selected":"")+'" data-avatar-field="'+field+'" data-avatar-value="'+esc(x[0])+'" aria-pressed="'+(selected===x[0])+'">'+(field==="base"?'<span class="avatar-choice-icon">'+x[1]+'</span><span>'+x[2]+'</span>':field==="color"||field==="background"?'<span class="avatar-color-dot" style="--swatch:'+x[0]+'"></span><span>'+x[1]+'</span>':'<span class="avatar-choice-icon">'+(x[0]==="none"?"✕":x[0])+'</span><span>'+x[1]+'</span>')+'</button>').join("")+'</div></section>';
+ return '<section class="avatar-option"><h3>'+title+'</h3><div class="avatar-choice-grid">'+items.map(x=>'<button type="button" class="avatar-choice '+(selected===x[0]?"selected":"")+'" data-avatar-field="'+field+'" data-avatar-value="'+esc(x[0])+'" aria-pressed="'+(selected===x[0])+'">'+(field==="base"?(["human","cat","dog"].includes(x[0])?'<span class="avatar-choice-art avatar-art-'+x[0]+'"></span>':'<span class="avatar-choice-icon">'+x[1]+'</span>')+'<span>'+x[2]+'</span>':field==="color"||field==="background"?'<span class="avatar-color-dot" style="--swatch:'+x[0]+'"></span><span>'+x[1]+'</span>':'<span class="avatar-choice-icon">'+(x[0]==="none"?"✕":x[0])+'</span><span>'+x[1]+'</span>')+'</button>').join("")+'</div></section>';
 }
 function renderAvatarStudio(){
  if(!avatarDraft)return;
