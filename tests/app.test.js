@@ -118,7 +118,7 @@ const openFirst = async a => { a.$$("#lib [data-open]")[0].click(); await a.tick
   await tab(a, "cards"); check("a set past its date starts with no cards due, and says so", /No cards are due right now/.test(a.$("#pane").textContent) && !/Next review/.test(a.$("#pane").textContent), a.$("#pane").textContent.slice(0, 200));
   a.click("#all"); await a.tick(100); check("its flashcards can still be studied with 'Study all cards anyway'", /2 left/.test(a.$("#pane").textContent) && /0 due/.test(a.$("#pane").textContent), a.$("#pane").textContent.slice(0, 200));
 
-  a.click("#snav [data-go=home]"); await a.tick(100);
+  a.click("#topnav [data-top=home]"); await a.tick(100);
   a.$$("#lib [data-open]").find(b => /No date/.test(b.closest(".set").textContent)).click(); await a.tick();
   await tab(a, "cards"); check("an undated set opens its flashcards with nothing due", /No cards are due right now/.test(a.$("#pane").textContent), a.$("#pane").textContent.slice(0, 200));
   await tab(a, "progress"); check("and its Progress tab shows 0 cards due", /Cards due today:\s*0/.test(a.$("#pane").textContent));

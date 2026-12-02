@@ -8,14 +8,14 @@ const seed = { "profiles/uA": { nick: "QuizFox", emoji: "🦊", code: "ABCD2345"
 const cards = [["Mitochondria", "Powerhouse"], ["Nucleus", "Holds DNA"], ["Ribosome", "Builds proteins"], ["Golgi", "Packages proteins"], ["Lysosome", "Breaks down waste"], ["Vacuole", "Stores water"]].map(([f, b]) => ({ front: f, back: b, box: 0 }));
 const mkSet = () => ({ title: "Cell Biology", created: 1000, text: "x", notes: { summary: "S", concepts: [], vocab: [], examples: [] }, cards, quiz: [], lastScore: null, meta: { scores: [] }, visuals: null, dialogues: null });
 const skipTour = a => { if (a.$("#ts")) a.click("#ts"); };
-const openDuelFromList = async a => { a.click("#snav [data-go=social]"); await a.tick(150); a.click("[data-duel]"); await until(() => a.$("#game .duel")); };
+const openDuelFromList = async a => { a.click("#topnav [data-top=social]"); await a.tick(150); a.click("[data-duel]"); await until(() => a.$("#game .duel")); };
 const txt = a => a.$("#game")?.textContent || "";
 (async () => {
   const store = new Map();
   section("Two friends in one duel");
   const a = await boot({ store, user: A, seed }); await a.signIn(); skipTour(a);
   const b = await boot({ store, user: B }); await b.signIn(); skipTour(b);
-  a.click("#snav [data-go=social]"); await a.tick(150);
+  a.click("#topnav [data-top=social]"); await a.tick(150);
   check("the duel shows up in Ann's list as her move", /Duels/.test(a.$("#app").textContent) && /Your move/.test(a.$("#app").textContent) && /BoBot/.test(a.$("#app").textContent), a.$("#app").textContent.slice(-200));
   await openDuelFromList(a); await openDuelFromList(b);
   check("both players see two health bars at 100 and the first question", a.$$("#game .hp").length === 2 && /100 HP/.test(txt(a)) && /Q1 pick the first/.test(txt(a)));
@@ -50,7 +50,7 @@ const txt = a => a.$("#game")?.textContent || "";
   a.click("#dback"); await a.tick(60); await openDuelFromList(a);
   const sa2 = JSON.parse(a.w.localStorage.getItem("ss_stats_uA") || "{}");
   check("looking at a finished duel again does not count twice", /You lost/.test(txt(a)) && sa2.n.duel === 1);
-  check("the list says who won", (a.click("#dback"), a.click("#snav [data-go=social]"), await a.tick(150), /You lost/.test(a.$("#app").textContent) && /View/.test(a.$("#app").textContent)));
+  check("the list says who won", (a.click("#dback"), a.click("#topnav [data-top=social]"), await a.tick(150), /You lost/.test(a.$("#app").textContent) && /View/.test(a.$("#app").textContent)));
   check("only Ann (who created it) can delete the duel", !!a.$("[data-ddel]") && (b.click("#snav [data-go=social]"), await b.tick(150), !b.$("[data-ddel]")));
   check("no script errors in either window", a.err.length === 0 && b.err.length === 0, a.err[0] || b.err[0]);
 
