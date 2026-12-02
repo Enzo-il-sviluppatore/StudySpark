@@ -28,6 +28,21 @@ const openGames = async a => {
   check("the evolution modal lists all five stages", ["Spark", "Sprout", "Explorer", "Champion", "Legend"].every(x => a.$("#buddy-modal").textContent.includes(x)));
   a.click("#buddy-close"); check("the evolution modal can be closed", !a.$("#buddy-modal"));
 
+  section("Achievements and badge collection");
+  a = await boot({ sets: [makeSet()], seed: {
+    "users/u1/prefs/stats": { days: [], n: { set: 3, cards: 12, quiz: 2, tower: 1 }, got: { set: 1700000000000 }, best: 1 }
+  }});
+  await a.signIn(); a.click("#badges"); await a.tick(80);
+  check("the achievements collection opens with an overall progress summary", !!a.$("#sm") && /Achievements/.test(a.$("#sm").textContent) && /of 28 badges earned/.test(a.$("#sm").textContent));
+  check("new study, buddy and tower achievements are included", /Set collector/.test(a.$("#achievement-grid").textContent) && /Buddy growing/.test(a.$("#achievement-grid").textContent) && /Base defender/.test(a.$("#achievement-grid").textContent));
+  a.click('[data-bfilter="earned"]'); await a.tick();
+  check("the Earned filter shows unlocked achievements only", a.$("#achievement-grid [data-achievement-card]").length === 3 && !/Fortress guardian/.test(a.$("#achievement-grid").textContent));
+  a.click('[data-bfilter="locked"]'); await a.tick();
+  check("the Locked filter shows achievements still in progress", a.$("#achievement-grid [data-achievement-card]").length === 25 && /Fortress guardian/.test(a.$("#achievement-grid").textContent));
+  a.click('[data-bfilter="all"]'); await a.tick();
+  check("the All filter restores the full badge collection", a.$("#achievement-grid [data-achievement-card]").length === 28);
+  a.click("#sx");
+
   section("Brain Tower Defense availability and gameplay");
   a = await boot({ sets: [makeSet(3)] }); await a.signIn(); await openGames(a);
   check("Brain Tower Defense appears in the Games tab", /Brain Tower Defense/.test(a.$("#pane").textContent));
