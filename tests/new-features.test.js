@@ -9,9 +9,9 @@ const makeSet = (count = 4) => ({
 });
 const openGames = async a => {
   await a.tick(120);
-  const first = a.$("#snav [data-set]")[0] || a.$("#lib [data-open]")[0];
+  const first = a.$$("#snav [data-set]")[0] || a.$$("#lib [data-open]")[0];
   if (first) { first.click(); await a.tick(80); }
-  const games = a.$("#snav [data-tab=games]");
+  const games = a.$$("#snav [data-tab=games]");
   if (games.length) { games[0].click(); await a.tick(60); }
 };
 
