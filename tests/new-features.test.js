@@ -8,10 +8,11 @@ const makeSet = (count = 4) => ({
   quiz: [], meta: { scores: [] }, visuals: null, dialogues: null
 });
 const openGames = async a => {
-  const first = a.$("#lib [data-open]")[0];
-  if (first) { first.click(); await a.tick(60); }
-  const b = a.$("#snav [data-tab=games]")[0];
-  if (b) { b.click(); await a.tick(60); }
+  await a.tick(120);
+  const first = a.$("#snav [data-set]")[0] || a.$("#lib [data-open]")[0];
+  if (first) { first.click(); await a.tick(80); }
+  const games = a.$("#snav [data-tab=games]");
+  if (games.length) { games[0].click(); await a.tick(60); }
 };
 
 (async () => {
