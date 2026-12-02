@@ -51,7 +51,7 @@ const txt = a => a.$("#game")?.textContent || "";
   const sa2 = JSON.parse(a.w.localStorage.getItem("ss_stats_uA") || "{}");
   check("looking at a finished duel again does not count twice", /You lost/.test(txt(a)) && sa2.n.duel === 1);
   check("the list says who won", (a.click("#dback"), a.click("#topnav [data-top=social]"), await a.tick(150), /You lost/.test(a.$("#app").textContent) && /View/.test(a.$("#app").textContent)));
-  check("only Ann (who created it) can delete the duel", !!a.$("[data-ddel]") && (b.click("#snav [data-go=social]"), await b.tick(150), !b.$("[data-ddel]")));
+  check("only Ann (who created it) can delete the duel", !!a.$("[data-ddel]") && (b.click("#topnav [data-top=social]"), await b.tick(150), !b.$("[data-ddel]")));
   check("no script errors in either window", a.err.length === 0 && b.err.length === 0, a.err[0] || b.err[0]);
 
   section("Practice against the bot");
