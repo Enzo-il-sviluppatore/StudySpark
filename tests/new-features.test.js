@@ -52,7 +52,7 @@ const openGames = async a => {
     { type: "mc", q: "Which card describes Question 3?", options: ["Answer 1", "Answer 2", "Answer 3", "Answer 4"], answer: 2, why: ["Does not match.", "Does not match.", "Matches the saved card.", "Does not match."] }
   ] } : null });
   await a.signIn();
-  const firstSet = a.$("#lib [data-open]")[0] || a.$("#snav [data-set]")[0]; if (firstSet) firstSet.click(); await a.tick(60);
+  const firstSet = a.$$("#lib [data-open]")[0] || a.$$("#snav [data-set]")[0]; if (firstSet) firstSet.click(); await a.tick(60);
   if (!a.$("#snav [data-tab=quiz]")[0]) a.click("#snav [data-act=more]");
   const quizTab = a.$("#snav [data-tab=quiz]")[0]; if (quizTab) quizTab.click(); await a.tick(50);
   check("an empty quiz offers generation from existing flashcards", !!a.$("#gq") && /saved flashcards/.test(a.$("#pane").textContent));
