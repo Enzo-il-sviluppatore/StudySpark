@@ -1,7 +1,7 @@
 // Hangman: guess a term from its definition, one letter at a time (solo game).
 const boot = require("./harness"), { section, check, done } = require("./lib");
 const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await new Promise(r => setTimeout(r, 40)); } return false; };
-const cards = [["Mitochondria", "Powerhouse of the cell"], ["Nucleus", "Holds the DNA"], ["Ribosome", "Builds proteins"], ["Golgi body", "Packages proteins"], ["Lysosome", "Breaks down waste"], ["Vacuole", "Stores water"], ["日本語", "Japanese words with no Latin letters"], ["Hi", "Too short for hangman"]];
+const cards = [["Mitochondria", "Powerhouse of the cell"], ["Nucleus", "Holds the DNA"], ["Ribosome", "Builds proteins"], ["Golgi body", "Packages proteins"], ["Lysosome", "Breaks down waste"], ["Vacuole", "Stores water"], ["日本語", "Japanese words with no Latin letters"], ["Hi", "Too short for hangman"], ["ATP�𐀀", "Corrupted imported card"]];
 const mkSet = (extra = {}) => ({ title: "Cell Biology", created: 1000, text: "x", notes: { summary: "S", concepts: [], vocab: [], examples: [] }, cards: cards.map(([front, back]) => ({ front, back, box: 0 })), quiz: [], lastScore: null, meta: { scores: [] }, visuals: null, dialogues: null, ...extra });
 const backToTerm = Object.fromEntries(cards.map(([f, b]) => [b, f]));
 const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -21,7 +21,7 @@ const press = async (a, l) => { a.$('#game [data-l="' + l + '"]').click(); await
   check("the game opens on word 1 of 6 with 6 lives and a full keyboard", /Word 1 of 6/.test(txt(a)) && a.$$("#game .hk").length === 26 && (txt(a).match(/❤️/g) || []).length === 6, txt(a).slice(0, 80));
   const seenHints = new Set();
   let t = backToTerm[hint(a)]; seenHints.add(t);
-  check("it shows a definition, never the term itself, and skips non-Latin or too-short terms", !!t && !/Mitochondria|Nucleus|Ribosome|Golgi|Lysosome|Vacuole/.test(a.$("#game .card").textContent) && !["日本語", "Hi"].includes(t), t);
+  check("it shows a definition, never the term itself, and skips non-Latin or too-short terms", !!t && !/Mitochondria|Nucleus|Ribosome|Golgi|Lysosome|Vacuole|ATP/.test(a.$("#game .card").textContent) && !["日本語", "Hi", "ATP�𐀀"].includes(t), t);
   const blanks = () => a.$$("#game .hmw span:not(.sp)").filter(s => s.textContent.trim() === "").length;
   check("each letter starts as a blank", blanks() === norm(t).replace(/[^a-z]/g, "").length);
   const wrongFor = term => "abcdefghijklmnopqrstuvwxyz".split("").filter(l => !norm(term).includes(l));
@@ -41,7 +41,7 @@ const press = async (a, l) => { a.$('#game [data-l="' + l + '"]').click(); await
   check("the physical keyboard works too (typing a letter guesses it)", a.$(`#game [data-l="${letters(t)[0]}"]`).disabled);
   for (const l of wrongFor(t).slice(0, 6)) await press(a, l);
   check("six wrong guesses lose the word and reveal it", /It was: /.test(txt(a)) && txt(a).includes(t) && (txt(a).match(/🖤/g) || []).length === 6, txt(a).slice(0, 140));
-  check("six wrong guesses complete the non-graphic stick figure", a.$("#game .hm-person [data-part]").length === 6);
+  check("six wrong guesses complete the non-graphic stick figure", a.$("#game .hmstage")?.getAttribute("data-parts") === "6");
 
   check("no points are added for a lost word", /⭐ 200/.test(txt(a)));
   // play the remaining four words to the end by guessing every letter

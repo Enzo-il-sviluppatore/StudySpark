@@ -1895,7 +1895,7 @@ function runHangman(items,done){
     ].slice(0,wrongCount).join("");
     $("#game").innerHTML=`<div class="row"><b>Word ${i+1} of ${items.length}</b><b>⭐ ${score}</b><b aria-label="${lives} lives left">${"❤️".repeat(lives)}${"🖤".repeat(LIVES-lives)}</b></div>
     <div class="card"><p class="mute" style="margin:0">Guess the term for:</p><b style="font-size:1.1rem">${esc(it.hint)}</b></div>
-    <div class="hmstage" role="img" aria-label="Hangman drawing: ${wrongCount} of 6 body parts shown">
+    <div class="hmstage" data-parts="${wrongCount}" role="img" aria-label="Hangman drawing: ${wrongCount} of 6 body parts shown">
       <svg viewBox="0 0 220 170" aria-hidden="true" focusable="false">
         <g class="hm-scaffold" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M24 154 H190 M54 154 V14 H150 V40" />

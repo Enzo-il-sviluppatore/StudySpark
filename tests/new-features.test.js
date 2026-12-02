@@ -45,7 +45,7 @@ const openGames = async a => {
 
 
   section("Generate a quiz from saved flashcards");
-  const quizSet = makeSet(5);
+  const quizSet = makeSet(5); quizSet.cards.push({ front: "ATP�𐀀", back: "Corrupted imported text", box: 0 });
   a = await boot({ sets: [quizSet], handler: (url, body) => url.includes("/quizgen") ? { quiz: [
     { type: "mc", q: "Which card describes Question 1?", options: ["Answer 1", "Answer 2", "Answer 3", "Answer 4"], answer: 0, why: ["Matches the saved card.", "Does not match.", "Does not match.", "Does not match."] },
     { type: "mc", q: "Which card describes Question 2?", options: ["Answer 1", "Answer 2", "Answer 3", "Answer 4"], answer: 1, why: ["Does not match.", "Matches the saved card.", "Does not match.", "Does not match."] },
