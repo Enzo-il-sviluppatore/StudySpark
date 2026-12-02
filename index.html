@@ -814,10 +814,11 @@ const isOK=(q,k)=>q.type==="multi"?q.answers.includes(k):k===q.answer;
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((m,n)=>m[0]-n[0]).map(x=>x[1]);
 function quiz(p){
   if(!(cur.quiz||[]).length){
-    p.innerHTML='<div class="card hero"><h3>No quiz questions in this set yet</h3><p class="mute">The AI didn’t return any when this set was created. You can generate them now from your saved notes.</p><button id="gq">Generate quiz questions</button></div>';
-    $("#gq").onclick=async()=>{const b=$("#gq");b.disabled=true;b.innerHTML='<span class="spin"></span>Generating…';
-      try{const g=await ai("/generate",{text:sample(cur.text||"")});if(!(g.quiz||[]).length)throw new Error("The AI didn’t return questions this time. Try again.");cur.quiz=g.quiz;save({quiz:cur.quiz});quiz(p)}
-      catch(e){toast(e.message);b.disabled=false;b.textContent="Generate quiz questions"}};
+    const usable=(cur.cards||[]).filter(c=>gameCardOK(c));
+    p.innerHTML='<div class="card hero"><h3>No quiz questions in this set yet</h3><p class="mute">Generate a quiz directly from this set’s saved flashcards. You can review and edit the cards first if needed.</p><button id="gq" '+(usable.length<3?'disabled':'')+'>Generate quiz questions</button><p class="mute">'+(usable.length<3?'Add at least 3 clear flashcards before generating a quiz.':'Using '+usable.length+' usable flashcards.')+'</p></div>';
+    $("#gq").onclick=async()=>{const b=$("#gq");if(!b||b.disabled)return;b.disabled=true;b.innerHTML='<span class="spin"></span>Generating…';
+      try{const g=await ai("/quizgen",{title:cur.title||"Study set",cards:usable.slice(0,30).map(c=>({front:clip(c.front,240),back:clip(c.back,500)}))});if(!(g.quiz||[]).length)throw new Error("The AI couldn’t create questions from these flashcards. Check the cards and try again.");cur.quiz=g.quiz;await save({quiz:cur.quiz});quiz(p)}
+      catch(e){toast(e.message);b.disabled=false;b.textContent="Try generating again"}};
     return;
   }
   let qs=[],i=0,score=0,missed=[];
@@ -1826,15 +1827,16 @@ async function deleteSocial(){
 /* --- game engines --- */
 let GM={t:null};
 function stopGame(){if(GM.t){clearInterval(GM.t);GM.t=null}if(GM.off){GM.off();GM.off=null}}
+const gameCardOK=c=>!!(c&&typeof c.front==="string"&&typeof c.back==="string"&&c.front.trim()&&c.back.trim()&&!/[\uFFFD\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(c.front+c.back));
 function speedPool(st,max=30){
-  const out=[],cards=(st.cards||[]).filter(c=>c.front&&c.back),backs=[...new Set(cards.map(c=>clip(c.back,70)))];
+  const out=[],cards=(st.cards||[]).filter(gameCardOK),backs=[...new Set(cards.map(c=>clip(c.back,70)))];
   cards.forEach(c=>{const ans=clip(c.back,70),wr=shuf(backs.filter(b=>b!==ans)).slice(0,3);if(wr.length===3){const o=shuf([ans,...wr]);out.push({q:clip(c.front,160),options:o,answer:o.indexOf(ans)})}});
   (st.quiz||[]).filter(q=>(q.type||"mc")==="mc"&&(q.options||[]).length===4&&Number.isInteger(q.answer)).forEach(q=>out.push({q:clip(q.q,200),options:q.options.map(o=>clip(o,70)),answer:q.answer}));
   return shuf(out).slice(0,max);
 }
 function matchPool(st,n=6){
   const seen=new Set(),ps=[];
-  for(const c of shuf((st.cards||[]).filter(c=>c.front&&c.back))){const a=clip(c.front,40),b=clip(c.back,60);if(seen.has(a)||seen.has(b))continue;seen.add(a);seen.add(b);ps.push({a,b});if(ps.length>=n)break}
+  for(const c of shuf((st.cards||[]).filter(gameCardOK))){const a=clip(c.front,40),b=clip(c.back,60);if(seen.has(a)||seen.has(b))continue;seen.add(a);seen.add(b);ps.push({a,b});if(ps.length>=n)break}
   return ps;
 }
 function runSpeed(items,done){
@@ -1857,7 +1859,7 @@ function runSpeed(items,done){
 const hmNorm=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function hangmanPool(st,n=6){
   const seen=new Set(),out=[];
-  for(const c of shuf((st.cards||[]).filter(c=>c.front&&c.back))){
+  for(const c of shuf((st.cards||[]).filter(gameCardOK))){
     const term=String(c.front).trim(),k=hmNorm(term),letters=(k.match(/[a-z]/g)||[]).length;
     if(term.length>28||letters<3||seen.has(k))continue;seen.add(k);out.push({term,hint:clip(c.back,170)});if(out.length>=n)break;
   }
@@ -2225,7 +2227,7 @@ function openBuddyEvolution(){
 let towerState=null;
 function startBrainDefense(){
  if(!cur||!(cur.cards||[]).length)return toast("Add at least 4 flashcards to play Brain Tower Defense.");
- const cards=cur.cards.filter(x=>x.front&&x.back);
+ const cards=cur.cards.filter(gameCardOK);
  if(cards.length<4)return toast("Brain Tower Defense needs at least 4 flashcards in this set.");
  towerState={cards:[...cards].sort(()=>Math.random()-.5).slice(0,5),wave:0,health:3,coins:0};
  drawBrainDefense();

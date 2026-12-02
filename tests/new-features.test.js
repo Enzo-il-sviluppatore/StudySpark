@@ -43,6 +43,24 @@ const openGames = async a => {
   check("the All filter restores the full badge collection", a.$("#achievement-grid [data-achievement-card]").length === 28);
   a.click("#sx");
 
+
+  section("Generate a quiz from saved flashcards");
+  const quizSet = makeSet(5);
+  a = await boot({ sets: [quizSet], handler: (url, body) => url.includes("/quizgen") ? { quiz: [
+    { type: "mc", q: "Which card describes Question 1?", options: ["Answer 1", "Answer 2", "Answer 3", "Answer 4"], answer: 0, why: ["Matches the saved card.", "Does not match.", "Does not match.", "Does not match."] },
+    { type: "mc", q: "Which card describes Question 2?", options: ["Answer 1", "Answer 2", "Answer 3", "Answer 4"], answer: 1, why: ["Does not match.", "Matches the saved card.", "Does not match.", "Does not match."] },
+    { type: "mc", q: "Which card describes Question 3?", options: ["Answer 1", "Answer 2", "Answer 3", "Answer 4"], answer: 2, why: ["Does not match.", "Does not match.", "Matches the saved card.", "Does not match."] }
+  ] } : null });
+  await a.signIn();
+  const firstSet = a.$("#lib [data-open]")[0]; if (firstSet) firstSet.click(); await a.tick(60);
+  a.click("#snav [data-tab=quiz]"); await a.tick(50);
+  check("an empty quiz offers generation from existing flashcards", !!a.$("#gq") && /saved flashcards/.test(a.$("#pane").textContent));
+  a.click("#gq"); await a.tick(100);
+  const quizCall = a.fetches.find(x => x.url.includes("/quizgen") && Array.isArray(x.body?.cards));
+  check("quiz generation sends the saved cards to the dedicated quiz endpoint", !!quizCall && quizCall.body.cards.length === 5 && quizCall.body.title === "Test biology");
+  check("generated questions are saved and the quiz starts", /Which card describes Question 1/.test(a.$("#pane").textContent) && a.store.get("users/u1/sets/s1")?.quiz?.length === 3);
+  check("quiz generation produces no uncaught script errors", a.err.length === 0, a.err[0]);
+
   section("Brain Tower Defense availability and gameplay");
   a = await boot({ sets: [makeSet(3)] }); await a.signIn(); await openGames(a);
   check("Brain Tower Defense appears in the Games tab", /Brain Tower Defense/.test(a.$("#pane").textContent));
