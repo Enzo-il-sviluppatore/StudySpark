@@ -27,6 +27,8 @@ const press = async (a, l) => { a.$('#game [data-l="' + l + '"]').click(); await
   const wrongFor = term => "abcdefghijklmnopqrstuvwxyz".split("").filter(l => !norm(term).includes(l));
   await press(a, wrongFor(t)[0]);
   check("a wrong letter costs a life and is marked wrong", (txt(a).match(/❤️/g) || []).length === 5 && a.$(`#game [data-l="${wrongFor(t)[0]}"]`).classList.contains("wrong") && a.$(`#game [data-l="${wrongFor(t)[0]}"]`).disabled);
+  check("the first wrong guess adds the hangman's head", a.$("#game .hm-person [data-part]").length === 1 && !!a.$('#game [data-part="head"]'));
+
   const L = letters(t);
   await press(a, L[0]);
   check("a right letter is revealed and costs nothing", (txt(a).match(/❤️/g) || []).length === 5 && blanks() < norm(t).replace(/[^a-z]/g, "").length && a.$(`#game [data-l="${L[0]}"]`).classList.contains("right"));
@@ -39,6 +41,8 @@ const press = async (a, l) => { a.$('#game [data-l="' + l + '"]').click(); await
   check("the physical keyboard works too (typing a letter guesses it)", a.$(`#game [data-l="${letters(t)[0]}"]`).disabled);
   for (const l of wrongFor(t).slice(0, 6)) await press(a, l);
   check("six wrong guesses lose the word and reveal it", /It was: /.test(txt(a)) && txt(a).includes(t) && (txt(a).match(/🖤/g) || []).length === 6, txt(a).slice(0, 140));
+  check("six wrong guesses complete the non-graphic stick figure", a.$("#game .hm-person [data-part]").length === 6);
+
   check("no points are added for a lost word", /⭐ 200/.test(txt(a)));
   // play the remaining four words to the end by guessing every letter
   for (let w = 3; w <= 6; w++) {

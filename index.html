@@ -135,6 +135,7 @@ h1{display:inline-flex;align-items:center;gap:2px;font-weight:800;letter-spacing
 h1 .sp{background:linear-gradient(180deg,#fffbd0,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
 .logo{display:inline-block;flex:none}.herologo{text-align:center;margin:2px 0 6px}.herologo .logo{filter:drop-shadow(0 8px 18px #5b4bdb66);animation:floaty 4s ease-in-out infinite}
 .gbar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:8px}.gbar i{display:block;height:100%;background:linear-gradient(90deg,#10b981,#f59e0b,#ef4444);transition:width 1s linear;animation:none}
+.hmstage{display:flex;justify-content:center;margin:10px auto 4px;color:var(--ink)}.hmstage svg{width:min(100%,260px);height:auto;max-height:190px}.hm-person [data-part]{animation:hm-part .18s ease-out both}@keyframes hm-part{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .hmw{display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center;margin:16px 0;font-size:1.6rem;font-weight:700}.hmw span{min-width:1.2em;text-align:center;border-bottom:3px solid currentColor;line-height:1.4}.hmw span.sp{border:0;min-width:.6em}.hmw span.missed{font-style:italic;border-bottom-style:dashed}.hmk{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.hk{width:2.5rem;padding:8px 0;margin:0}.hk.right{background:var(--ok);color:var(--on-ok)}.hk.wrong{background:var(--bad);color:var(--on-bad)}.hk:disabled{opacity:1}.hk.wrong::after{content:"\2717";font-size:.7em}.hk.right::after{content:"\2713";font-size:.7em}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mt{width:100%;margin:4px 0;text-align:left}.mt.on{background:var(--brand);color:var(--onb)}.mt.done{opacity:.35}
 .lbr{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px}.lbr.me{background:color-mix(in srgb,var(--brand) 14%,transparent)}.gcard{min-height:150px}
@@ -1881,8 +1882,25 @@ function runHangman(items,done){
   };
   const draw=ended=>{
     if(over)return;const it=items[i],state=ended===true?"won":ended===false?"lost":"play";
+    const wrongCount=LIVES-lives;
+    const parts=[
+      '<circle data-part="head" cx="150" cy="55" r="15" />',
+      '<line data-part="body" x1="150" y1="70" x2="150" y2="112" />',
+      '<line data-part="left-arm" x1="150" y1="82" x2="126" y2="100" />',
+      '<line data-part="right-arm" x1="150" y1="82" x2="174" y2="100" />',
+      '<line data-part="left-leg" x1="150" y1="112" x2="128" y2="142" />',
+      '<line data-part="right-leg" x1="150" y1="112" x2="172" y2="142" />'
+    ].slice(0,wrongCount).join("");
     $("#game").innerHTML=`<div class="row"><b>Word ${i+1} of ${items.length}</b><b>⭐ ${score}</b><b aria-label="${lives} lives left">${"❤️".repeat(lives)}${"🖤".repeat(LIVES-lives)}</b></div>
     <div class="card"><p class="mute" style="margin:0">Guess the term for:</p><b style="font-size:1.1rem">${esc(it.hint)}</b></div>
+    <div class="hmstage" role="img" aria-label="Hangman drawing: ${wrongCount} of 6 body parts shown">
+      <svg viewBox="0 0 220 170" aria-hidden="true" focusable="false">
+        <g class="hm-scaffold" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M24 154 H190 M54 154 V14 H150 V40" />
+        </g>
+        <g class="hm-person" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${parts}</g>
+      </svg>
+    </div>
     <div class="hmw" role="img" aria-label="${esc(spoken(it.term))}">${cells(it.term,state!=="play")}</div>
     <p id="hmst" class="mute" role="status" aria-live="polite" style="text-align:center;min-height:1.4em">${state==="won"?"✅ Got it!":state==="lost"?"It was: "+esc(it.term):""}</p>
     <div class="hmk">${"abcdefghijklmnopqrstuvwxyz".split("").map(l=>{const used=guessed.has(l),hit=used&&hmNorm(it.term).includes(l);return `<button class="alt hk ${used?(hit?"right":"wrong"):""}" data-l="${l}" ${used||state!=="play"?"disabled":""} aria-label="${l.toUpperCase()}${used?(hit?", correct":", wrong"):""}">${l.toUpperCase()}</button>`}).join("")}</div>`;
