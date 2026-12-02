@@ -30,7 +30,7 @@ const openGames = async a => {
 
   section("Achievements and badge collection");
   a = await boot({ sets: [makeSet()], seed: {
-    "users/u1/prefs/stats": { days: [], n: { set: 3, cards: 12, quiz: 2, tower: 1 }, got: { set: 1700000000000, buddy3: 1700000000001, tower1: 1700000000002 }, best: 1 }
+    "users/u1/prefs/stats": { days: [], n: { set: 3, cards: 12, quiz: 2, tower: 1 }, got: { sets5: 1700000000000, buddy3: 1700000000001, tower1: 1700000000002 }, best: 1 }
   }});
   await a.signIn(); a.click("#badges"); await a.tick(80);
   check("the achievements collection opens with an overall progress summary", !!a.$("#sm") && /Achievements/.test(a.$("#sm").textContent) && /of 28 badges earned/.test(a.$("#sm").textContent));
@@ -52,8 +52,9 @@ const openGames = async a => {
     { type: "mc", q: "Which card describes Question 3?", options: ["Answer 1", "Answer 2", "Answer 3", "Answer 4"], answer: 2, why: ["Does not match.", "Does not match.", "Matches the saved card.", "Does not match."] }
   ] } : null });
   await a.signIn();
-  const firstSet = a.$("#lib [data-open]")[0]; if (firstSet) firstSet.click(); await a.tick(60);
-  a.click("#snav [data-tab=quiz]"); await a.tick(50);
+  const firstSet = a.$("#lib [data-open]")[0] || a.$("#snav [data-set]")[0]; if (firstSet) firstSet.click(); await a.tick(60);
+  if (!a.$("#snav [data-tab=quiz]")[0]) a.click("#snav [data-act=more]");
+  const quizTab = a.$("#snav [data-tab=quiz]")[0]; if (quizTab) quizTab.click(); await a.tick(50);
   check("an empty quiz offers generation from existing flashcards", !!a.$("#gq") && /saved flashcards/.test(a.$("#pane").textContent));
   a.click("#gq"); await a.tick(100);
   const quizCall = a.fetches.find(x => x.url.includes("/quizgen") && Array.isArray(x.body?.cards));
