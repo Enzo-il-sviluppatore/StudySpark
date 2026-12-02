@@ -30,7 +30,7 @@ const openGames = async a => {
 
   section("Achievements and badge collection");
   a = await boot({ sets: [makeSet()], seed: {
-    "users/u1/prefs/stats": { days: [], n: { set: 3, cards: 12, quiz: 2, tower: 1 }, got: { set: 1700000000000 }, best: 1 }
+    "users/u1/prefs/stats": { days: [], n: { set: 3, cards: 12, quiz: 2, tower: 1 }, got: { set: 1700000000000, buddy3: 1700000000001, tower1: 1700000000002 }, best: 1 }
   }});
   await a.signIn(); a.click("#badges"); await a.tick(80);
   check("the achievements collection opens with an overall progress summary", !!a.$("#sm") && /Achievements/.test(a.$("#sm").textContent) && /of 28 badges earned/.test(a.$("#sm").textContent));
