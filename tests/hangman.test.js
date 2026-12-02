@@ -27,7 +27,7 @@ const press = async (a, l) => { a.$('#game [data-l="' + l + '"]').click(); await
   const wrongFor = term => "abcdefghijklmnopqrstuvwxyz".split("").filter(l => !norm(term).includes(l));
   await press(a, wrongFor(t)[0]);
   check("a wrong letter costs a life and is marked wrong", (txt(a).match(/❤️/g) || []).length === 5 && a.$(`#game [data-l="${wrongFor(t)[0]}"]`).classList.contains("wrong") && a.$(`#game [data-l="${wrongFor(t)[0]}"]`).disabled);
-  check("the first wrong guess adds the hangman's head", a.$("#game .hm-person [data-part]").length === 1 && !!a.$('#game [data-part="head"]'));
+  check("the first wrong guess adds the hangman's head", a.$("#game .hmstage")?.getAttribute("data-parts") === "1" && !!a.$('#game [data-part="head"]'));
 
   const L = letters(t);
   await press(a, L[0]);
