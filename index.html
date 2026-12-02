@@ -2285,7 +2285,7 @@ function drawBrainDefense(message=""){
  const card=t.cards[t.wave],distractors=t.cards.filter(x=>x!==card).map(x=>x.back),choices=[card.back,...distractors.sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
  const types=Object.entries(TOWER_TYPES),maps=Object.entries(TOWER_MAPS);
  m.innerHTML='<div class="panel tower-panel tower-game-panel"><div class="row"><h2 style="margin:0">🏰 Brain Tower Defense</h2><button class="alt" id="tower-close">✕</button></div>'+
- '<div class="tower-map-picker">'+maps.map(([id,x])=>'<button class="alt '+(id===t.map?"selected":"")+'" data-map="'+id+'" '+(t.wave||t.enemies.length||t.towers.length?"disabled":"")+'>'+x.emoji+' '+x.name+'</button>').join("")+'</div>'+
+ '<div class="tower-map-picker">'+maps.map(([id,x])=>'<button class="alt '+(id===t.map?"selected":"")+'" data-map="'+id+'" '+(t.wave||t.towers.length?"disabled":"")+'>'+x.emoji+' '+x.name+'</button>').join("")+'</div>'+
  '<div class="tower-stats"><span>❤️ '+t.health+'/5</span><span>🪙 '+t.coins+'</span><span>🌊 Wave '+(t.wave+1)+'/'+t.cards.length+'</span></div>'+
  '<p class="mute tower-help">Choose a tower, then tap an empty tile beside the path to build it. Monsters follow the marked route to your castle.</p>'+
  towerMapHTML()+
@@ -2309,6 +2309,7 @@ function drawBrainDefense(message=""){
   if(choices[i]===card.back){t.coins+=8;toast("⭐ Correct! +8 coins. Your towers attack!")}else toast("Keep studying! Your towers still defend the path.");
   towerTick();t.wave++;
   if(t.wave<t.cards.length&&t.health>0)towerSpawnEnemy();
+  else {let safety=0;while(t.enemies.length&&t.health>0&&safety++<8)towerTick()}
   drawBrainDefense();
  });
 }
