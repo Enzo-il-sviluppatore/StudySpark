@@ -2292,7 +2292,7 @@ function towerDefenseTick(){
   t.enemies.forEach(e=>{const el=board.querySelector('[data-enemy-marker="'+e.id+'"]');if(!el)return;const p=towerPointAt(e.progress);el.setAttribute("transform","translate("+(p[0]*100+50)+" "+(p[1]*100+50)+")");const hp=el.querySelector(".tower-enemy-hp");if(hp)hp.textContent=e.hp+"♥"});
   board.querySelectorAll("[data-enemy-marker]").forEach(el=>{if(!t.enemies.some(e=>String(e.id)===el.dataset.enemyMarker))el.remove()});
   board.querySelectorAll("[data-projectile]").forEach(el=>el.remove());
-  t.projectiles.forEach(p=>{if(!p.current)return;const c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("data-projectile",p.id);c.setAttribute("cx",p.current[0]);c.setAttribute("cy",p.current[1]);c.setAttribute("r",p.kind==="cannon"?11:p.kind==="mage"?8:5);c.setAttribute("class","tower-projectile tower-projectile-"+p.kind);board.appendChild(c)});
+  t.projectiles.forEach(p=>{if(!p.current)return;const icon=document.createElementNS("http://www.w3.org/2000/svg","text");icon.setAttribute("data-projectile",p.id);icon.setAttribute("x",p.current[0]);icon.setAttribute("y",p.current[1]);icon.setAttribute("text-anchor","middle");icon.setAttribute("dominant-baseline","central");icon.setAttribute("class","tower-projectile tower-projectile-"+p.kind);icon.textContent=p.kind==="archer"?"➶":p.kind==="mage"?"✨":"💣";board.appendChild(icon)});
  }
  if(t.health<=0){towerStopLoop();t.phase="finished";drawBrainDefense();return}
  if(!t.enemies.length&&!t.projectiles.length)towerFinishDefenseRound();
