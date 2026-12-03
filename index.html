@@ -2262,10 +2262,11 @@ function towerResolveQuestion(correct){
   const target=t.enemies.filter(e=>e.progress>=0&&e.progress<path.length-1&&towerDistance(tower.pos,towerPointAt(e.progress))<=type.range).sort((a,b)=>b.progress-a.progress)[0];
   if(target){target.hp-=type.damage;if(target.hp<=0){t.coins+=4;t.enemies=t.enemies.filter(e=>e.id!==target.id)}}
  });
- t.enemies.forEach(e=>{e.progress+=.48});
+ t.enemies.forEach(e=>{e.fromProgress=e.progress;e.progress+=.48});
  const escaped=t.enemies.filter(e=>e.progress>=path.length-1);
  if(escaped.length){t.health-=escaped.length;t.enemies=t.enemies.filter(e=>e.progress<path.length-1);toast("A monster reached your castle!")}
  t.questionIndex++;
+ if(t.health<=0){t.phase="finished";drawBrainDefense();return}
  if(t.questionIndex>=t.roundQuestions){
   t.round++;
   if(t.round>=t.rounds){t.phase="finished"}
@@ -2283,10 +2284,11 @@ function towerBoardHTML(){
  }
  const pathPoints=path.map(p=>(p[0]*100+50)+","+(p[1]*100+50)).join(" ");
  const circles=t.towers.map(x=>'<circle cx="'+(x.pos[0]*100+50)+'" cy="'+(x.pos[1]*100+50)+'" r="'+(TOWER_TYPES[x.type].range*100)+'" class="tower-range-ring"/>').join("");
- const preview=placing?'<circle cx="'+(selected?0:0)+'" cy="0" r="'+(selected.range*100)+'" class="tower-range-preview" id="tower-range-preview"/>':"";
+ const preview=placing?'<circle cx="50" cy="50" r="'+(selected.range*100)+'" class="tower-range-preview" id="tower-range-preview" style="opacity:0"/>':"";
  const enemies=t.enemies.map(e=>{
   const p=towerPointAt(e.progress);
-  return '<g class="tower-enemy-marker" style="transform:translate('+(p[0]*100+50)+'px,'+(p[1]*100+50)+'px)"><text x="0" y="7" text-anchor="middle">👾</text><text x="0" y="-23" text-anchor="middle" class="tower-enemy-hp">'+e.hp+'♥</text></g>';
+  const from=towerPointAt(e.fromProgress??e.progress);
+  return '<g class="tower-enemy-marker" data-enemy-marker="'+e.id+'" style="transform:translate('+(from[0]*100+50)+'px,'+(from[1]*100+50)+'px)"><text x="0" y="7" text-anchor="middle">👾</text><text x="0" y="-23" text-anchor="middle" class="tower-enemy-hp">'+e.hp+'♥</text></g>';
  }).join("");
  return '<div class="tower-board terrain-'+map.terrain+'"><div class="tower-board-grid">'+cells.join("")+'</div><svg class="tower-board-overlay" viewBox="0 0 800 500" preserveAspectRatio="none"><polyline points="'+pathPoints+'" class="tower-path-shadow"/><polyline points="'+pathPoints+'" class="tower-path-line"/>'+circles+preview+enemies+'</svg><div class="tower-castle">🏰</div></div>';
 }
@@ -2314,6 +2316,7 @@ function drawBrainDefense(){
   (build?'<button id="tower-place-toggle" class="alt">'+(t.placement?"Cancel placement":"📍 Place selected tower")+'</button><button id="tower-start-round" class="tower-primary" '+(t.towers.length===0?"disabled":"")+'>'+(t.round===0?"Start first round":"Start round "+roundLabel)+'</button>':'<div class="tower-question"><p class="mute">Question '+(t.questionIndex-t.round*t.roundQuestions+1)+' of '+t.roundQuestions+'</p><h3>'+esc(card.front)+'</h3><div class="tower-answers">'+choices.map((x,i)=>'<button class="alt" data-tower-answer="'+i+'" data-answer-value="'+(x===card.back?"yes":"no")+'">'+esc(x)+'</button>').join("")+'</div><p class="mute">Every answer earns 5 coins, with 3 bonus coins for a correct answer.</p></div>')+'</div>';
  }
  if(!m.isConnected)document.body.appendChild(m);
+ m.querySelectorAll("[data-enemy-marker]").forEach(el=>{const enemy=t.enemies.find(e=>String(e.id)===el.dataset.enemyMarker);if(enemy&&enemy.fromProgress!==undefined){const p=towerPointAt(enemy.progress);requestAnimationFrame(()=>{el.style.transform="translate("+(p[0]*100+50)+"px,"+(p[1]*100+50)+"px)"});delete enemy.fromProgress}});
  m.querySelector("#tower-close").onclick=()=>{m.remove();towerState=null};
  if(t.phase==="choose"){
   m.querySelectorAll("[data-map]").forEach(b=>b.onclick=()=>{t.map=b.dataset.map;drawBrainDefense()});
@@ -2322,13 +2325,13 @@ function drawBrainDefense(){
   m.querySelector("#tower-done").onclick=()=>{if(t.health>0){markActive("game");markActive("tower");toast("🏅 Defense rewards collected!")}m.remove();towerState=null};
  }else{
   m.querySelectorAll("[data-tower-type]").forEach(b=>b.onclick=()=>{t.selected=b.dataset.towerType;drawBrainDefense()});
-  m.querySelectorAll("[data-tile]").forEach(b=>b.onclick=()=>{
+  m.querySelectorAll("[data-tile]").forEach(b=>{b.addEventListener("mouseenter",()=>{const ring=m.querySelector("#tower-range-preview");if(ring&&t.placement){const pos=b.dataset.tile.split(",").map(Number);ring.setAttribute("cx",pos[0]*100+50);ring.setAttribute("cy",pos[1]*100+50);ring.style.opacity="1"}});b.addEventListener("focus",()=>{const ring=m.querySelector("#tower-range-preview");if(ring&&t.placement){const pos=b.dataset.tile.split(",").map(Number);ring.setAttribute("cx",pos[0]*100+50);ring.setAttribute("cy",pos[1]*100+50);ring.style.opacity="1"}});b.onclick=()=>{
    const pos=b.dataset.tile.split(",").map(Number),existing=t.towers.find(x=>x.pos[0]===pos[0]&&x.pos[1]===pos[1]);
    if(existing)return toast("That tile already has a tower.");
    if(!t.placement)return toast("Choose Place selected tower first.");
    const type=TOWER_TYPES[t.selected];if(t.coins<type.cost)return toast("Not enough coins for that tower.");
    t.coins-=type.cost;t.towers.push({type:t.selected,pos});t.placement=false;drawBrainDefense();
-  });
+  }});
   const toggle=m.querySelector("#tower-place-toggle");
   if(toggle)toggle.onclick=()=>{t.placement=!t.placement;drawBrainDefense()};
   const start=m.querySelector("#tower-start-round");
