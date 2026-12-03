@@ -2241,7 +2241,7 @@ function startBrainDefense(){
  const cards=cur.cards.filter(gameCardOK);
  if(cards.length<4)return toast("Brain Tower Defense needs at least 4 readable flashcards.");
  towerStopLoop();
- towerState={cards:[...cards].sort(()=>Math.random()-.5),phase:"choose",map:"meadow",round:0,rounds:4,health:5,coins:0,selected:"archer",towers:[],enemies:[],nextEnemy:1,quizIndex:0,roundQuestions:0,placement:false};
+ towerState={cards:[...cards].sort(()=>Math.random()-.5),phase:"choose",map:"meadow",round:0,rounds:10,health:5,coins:0,selected:"archer",towers:[],enemies:[],nextEnemy:1,nextProjectile:1,projectiles:[],quizIndex:0,roundQuestions:0,placement:false};
  drawBrainDefense();
 }
 function towerSpawnEnemies(){
@@ -2265,24 +2265,37 @@ function towerDefenseTick(){
  const t=towerState;if(!t||t.phase!=="defense")return;
  const now=performance.now(),dt=Math.min(.12,(now-towerLastTick)/1000||0);towerLastTick=now;
  const path=TOWER_MAPS[t.map].path;
- t.enemies.forEach(e=>{e.progress+=.62*dt});
+ t.enemies.forEach(e=>{e.progress+=(.62+t.round*.035)*dt});
  // Each tower automatically fires at the nearest enemy in range on its own firing timer.
  t.towers.forEach((tower,ti)=>{
   const type=TOWER_TYPES[tower.type];
   if(!tower.nextShot)tower.nextShot=now;
   if(now<tower.nextShot)return;
   const target=t.enemies.filter(e=>e.progress>=0&&e.progress<path.length-1&&towerDistance(tower.pos,towerPointAt(e.progress))<=type.range).sort((x,y)=>y.progress-x.progress)[0];
-  if(target){target.hp-=type.damage;tower.nextShot=now+type.rate;if(target.hp<=0){t.coins+=4;t.enemies=t.enemies.filter(e=>e.id!==target.id);toast("Monster defeated! +4 coins.")}}
+  if(target){const from=[tower.pos[0]*100+50,tower.pos[1]*100+50],to=towerPointAt(target.progress);t.projectiles.push({id:t.nextProjectile++,targetId:target.id,from,to:[to[0]*100+50,to[1]*100+50],damage:type.damage,start:now,duration:Math.max(220,type.rate*.42),kind:tower.type});tower.nextShot=now+type.rate}
  });
+ // Projectiles travel toward moving enemies and only deal damage on impact.
+ const stillFlying=[];
+ t.projectiles.forEach(p=>{
+  const target=t.enemies.find(e=>e.id===p.targetId);
+  if(!target)return;
+  const progress=Math.min(1,(now-p.start)/p.duration),point=towerPointAt(target.progress);
+  p.current=[p.from[0]+(point[0]*100+50-p.from[0])*progress,p.from[1]+(point[1]*100+50-p.from[1])*progress];
+  if(progress>=1){target.hp-=p.damage;if(target.hp<=0){t.coins+=4;t.enemies=t.enemies.filter(e=>e.id!==target.id);toast("Monster defeated! +4 coins.")}}
+  else stillFlying.push(p);
+ });
+ t.projectiles=stillFlying;
  const escaped=t.enemies.filter(e=>e.progress>=path.length-1);
  if(escaped.length){t.health-=escaped.length;t.enemies=t.enemies.filter(e=>e.progress<path.length-1);toast("A monster reached your castle!");}
  const board=document.querySelector("#tower-modal .tower-board-overlay");
  if(board){
   t.enemies.forEach(e=>{const el=board.querySelector('[data-enemy-marker="'+e.id+'"]');if(!el)return;const p=towerPointAt(e.progress);el.setAttribute("transform","translate("+(p[0]*100+50)+" "+(p[1]*100+50)+")");const hp=el.querySelector(".tower-enemy-hp");if(hp)hp.textContent=e.hp+"♥"});
   board.querySelectorAll("[data-enemy-marker]").forEach(el=>{if(!t.enemies.some(e=>String(e.id)===el.dataset.enemyMarker))el.remove()});
+  board.querySelectorAll("[data-projectile]").forEach(el=>el.remove());
+  t.projectiles.forEach(p=>{if(!p.current)return;const c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("data-projectile",p.id);c.setAttribute("cx",p.current[0]);c.setAttribute("cy",p.current[1]);c.setAttribute("r",p.kind==="cannon"?11:p.kind==="mage"?8:5);c.setAttribute("class","tower-projectile tower-projectile-"+p.kind);board.appendChild(c)});
  }
  if(t.health<=0){towerStopLoop();t.phase="finished";drawBrainDefense();return}
- if(!t.enemies.length)towerFinishDefenseRound();
+ if(!t.enemies.length&&!t.projectiles.length)towerFinishDefenseRound();
 }
 function towerStartDefenseLoop(){towerStopLoop();towerLastTick=performance.now();towerLoop=setInterval(towerDefenseTick,50)}
 function towerBoardHTML(){
@@ -2308,7 +2321,7 @@ function drawBrainDefense(){
   m.innerHTML='<div class="panel tower-panel tower-game-panel"><div class="row"><h2>🗺️ Choose Your Map</h2><button type="button" class="alt" id="tower-close">✕</button></div><p class="mute">Each map has a different monster route and difficulty.</p><div class="tower-choice-maps">'+Object.entries(TOWER_MAPS).map(([id,x])=>'<button type="button" class="tower-map-card '+(id===t.map?"selected":"")+'" data-map="'+id+'"><span class="tower-map-art terrain-'+x.terrain+'">'+x.emoji+'</span><b>'+x.name+'</b><span class="tower-difficulty difficulty-'+x.difficulty.toLowerCase()+'">'+x.difficulty+'</span><small>'+x.path.length+' path sections</small></button>').join("")+'</div><button type="button" id="tower-map-confirm" class="tower-primary">Continue with '+map.name+'</button></div>';
  }else if(t.phase==="finished"){
   const won=t.health>0;
-  m.innerHTML='<div class="panel tower-panel"><div class="row"><h2>'+(won?"🏰 Castle defended!":"🛠️ Castle needs repairs!")+'</h2><button type="button" class="alt" id="tower-close">✕</button></div><div class="tower-result">'+(won?"🏆":"🛡️")+'</div><h3>'+(won?"You defended all four rounds!":"Good effort, commander!")+'</h3><p>Coins earned: <b>'+t.coins+'</b> · Castle hearts: <b>'+Math.max(0,t.health)+'</b></p><button type="button" id="tower-done">Collect rewards</button></div>';
+  m.innerHTML='<div class="panel tower-panel"><div class="row"><h2>'+(won?"🏰 Castle defended!":"🛠️ Castle needs repairs!")+'</h2><button type="button" class="alt" id="tower-close">✕</button></div><div class="tower-result">'+(won?"🏆":"🛡️")+'</div><h3>'+(won?"You defended all ten rounds!":"Good effort, commander!")+'</h3><p>Coins earned: <b>'+t.coins+'</b> · Castle hearts: <b>'+Math.max(0,t.health)+'</b></p><button type="button" id="tower-done">Collect rewards</button></div>';
  }else{
   const build=t.phase==="build"||t.phase==="deploy",quiz=t.phase==="quiz",card=t.cards[t.quizIndex%t.cards.length];
   const distractors=t.cards.filter(x=>x!==card).map(x=>x.back),choices=[card.back,...distractors.sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
