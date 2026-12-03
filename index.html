@@ -2318,7 +2318,7 @@ function towerCanPlace(pos){
  // Keep the full tower footprint clear of the path, not just its center.
  for(let i=0;i<path.length-1;i++)if(towerPointSegmentDistance(pos,path[i],path[i+1])<.43)return false;
  if(towerState.towers.some(x=>towerDistance(x.pos,pos)<.48))return false;
- return pos[0]>=.25&&pos[0]<=7.75&&pos[1]>=.25&&pos[1]<=4.75;
+ return pos[0]>=-.25&&pos[0]<=7.25&&pos[1]>=-.25&&pos[1]<=4.25;
 }
 function towerBoardHTML(){
  const t=towerState,map=TOWER_MAPS[t.map],path=map.path,placing=t.placement,selected=TOWER_TYPES[t.selected];
@@ -2379,8 +2379,8 @@ function drawBrainDefense(){
   if(board&&svg){
    const movePreview=e=>{
     if(!t.placement)return;
-    const rect=board.getBoundingClientRect(),pos=[(e.clientX-rect.left)/rect.width*8,(e.clientY-rect.top)/rect.height*5];
-    const x=pos[0]*100,y=pos[1]*100,ring=m.querySelector("#tower-range-preview"),marker=m.querySelector("#tower-placement-preview");
+    const rect=board.getBoundingClientRect(),pos=[(e.clientX-rect.left)/rect.width*8-.5,(e.clientY-rect.top)/rect.height*5-.5];
+    const x=pos[0]*100+50,y=pos[1]*100+50,ring=m.querySelector("#tower-range-preview"),marker=m.querySelector("#tower-placement-preview");
     if(ring){ring.setAttribute("cx",x);ring.setAttribute("cy",y);ring.style.opacity="1"}
     if(marker){marker.setAttribute("cx",x);marker.setAttribute("cy",y);marker.style.opacity="1";marker.style.fill=towerCanPlace(pos)?"#22c55e66":"#ef444466";marker.style.stroke=towerCanPlace(pos)?"#86efac":"#fca5a5"}
    };
