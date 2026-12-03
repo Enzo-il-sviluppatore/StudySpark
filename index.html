@@ -2274,15 +2274,25 @@ function towerDefenseTick(){
   const target=t.enemies.filter(e=>e.progress>=0&&e.progress<path.length-1&&towerDistance(tower.pos,towerPointAt(e.progress))<=type.range).sort((x,y)=>y.progress-x.progress)[0];
   if(target){const from=[tower.pos[0]*100+50,tower.pos[1]*100+50],to=towerPointAt(target.progress);t.projectiles.push({id:t.nextProjectile++,targetId:target.id,from,to:[to[0]*100+50,to[1]*100+50],damage:type.damage,start:now,duration:Math.max(220,type.rate*.42),kind:tower.type});tower.nextShot=now+type.rate}
  });
- // Projectiles travel toward moving enemies and only deal damage on impact.
+ // Home projectiles directly toward each enemy's CURRENT position.
+ // A fixed-speed homing step avoids the old interpolation overshooting when
+ // an enemy moves or turns along the path.
  const stillFlying=[];
  t.projectiles.forEach(p=>{
   const target=t.enemies.find(e=>e.id===p.targetId);
   if(!target)return;
-  const progress=Math.min(1,(now-p.start)/p.duration),point=towerPointAt(target.progress);
-  p.current=[p.from[0]+(point[0]*100+50-p.from[0])*progress,p.from[1]+(point[1]*100+50-p.from[1])*progress];
-  if(progress>=1){target.hp-=p.damage;if(target.hp<=0){t.coins+=4;t.enemies=t.enemies.filter(e=>e.id!==target.id);toast("Monster defeated! +4 coins.")}}
-  else stillFlying.push(p);
+  if(!p.current)p.current=[...p.from];
+  const point=towerPointAt(target.progress),tx=point[0]*100+50,ty=point[1]*100+50;
+  const dx=tx-p.current[0],dy=ty-p.current[1],distance=Math.hypot(dx,dy);
+  const step=720*dt;
+  if(distance<=step+14){
+   target.hp-=p.damage;
+   if(target.hp<=0){t.coins+=4;t.enemies=t.enemies.filter(e=>e.id!==target.id);toast("Monster defeated! +4 coins.")}
+  }else{
+   p.current[0]+=(dx/distance)*step;
+   p.current[1]+=(dy/distance)*step;
+   stillFlying.push(p);
+  }
  });
  t.projectiles=stillFlying;
  const escaped=t.enemies.filter(e=>e.progress>=path.length-1);
