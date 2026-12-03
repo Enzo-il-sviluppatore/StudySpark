@@ -2316,6 +2316,8 @@ function drawBrainDefense(){
   (build?'<button id="tower-place-toggle" class="alt">'+(t.placement?"Cancel placement":"📍 Place selected tower")+'</button><button id="tower-start-round" class="tower-primary" '+(t.towers.length===0?"disabled":"")+'>'+(t.round===0?"Start first round":"Start round "+roundLabel)+'</button>':'<div class="tower-question"><p class="mute">Question '+(t.questionIndex-t.round*t.roundQuestions+1)+' of '+t.roundQuestions+'</p><h3>'+esc(card.front)+'</h3><div class="tower-answers">'+choices.map((x,i)=>'<button class="alt" data-tower-answer="'+i+'" data-answer-value="'+(x===card.back?"yes":"no")+'">'+esc(x)+'</button>').join("")+'</div><p class="mute">Every answer earns 5 coins, with 3 bonus coins for a correct answer.</p></div>')+'</div>';
  }
  if(!m.isConnected)document.body.appendChild(m);
+ // Tower Defense is rendered dynamically; keep every game control from submitting any surrounding form.
+ m.querySelectorAll("button").forEach(b=>{b.type="button";b.addEventListener("click",e=>e.preventDefault(),{once:true})});
  m.querySelectorAll("[data-enemy-marker]").forEach(el=>{const enemy=t.enemies.find(e=>String(e.id)===el.dataset.enemyMarker);if(enemy&&enemy.fromProgress!==undefined){const p=towerPointAt(enemy.progress);requestAnimationFrame(()=>{el.style.transform="translate("+(p[0]*100+50)+"px,"+(p[1]*100+50)+"px)"});delete enemy.fromProgress}});
  m.querySelector("#tower-close").onclick=()=>{m.remove();towerState=null};
  if(t.phase==="choose"){
