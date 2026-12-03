@@ -130,3 +130,12 @@ body.ai-mode #shell main{max-width:1050px;margin:0 auto;width:100%;padding-top:c
 .tower-projectile-cannon{font-size:31px;fill:#fb923c;filter:drop-shadow(0 0 7px #fb923c)}
 @keyframes tower-shot-glow{from{opacity:.82}to{opacity:1}}
 .tower-defense-status{text-align:center;padding:10px;margin-top:10px;border-radius:12px;background:color-mix(in srgb,var(--brand) 10%,transparent)}
+
+
+/* Free-position tower placement */
+.tower-board{cursor:crosshair;touch-action:manipulation}
+.tower-board-overlay{pointer-events:none}
+.tower-built-marker text{font-size:30px;paint-order:stroke;stroke:#263044;stroke-width:1.5px}
+.tower-built-base{fill:#55469a;stroke:#ddd6fe;stroke-width:4}
+.tower-placement-preview{fill:#22c55e55;stroke:#86efac;stroke-width:4;stroke-dasharray:7 5}
+.tower-placement-active{cursor:crosshair}
