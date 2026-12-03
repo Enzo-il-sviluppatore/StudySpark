@@ -2323,8 +2323,8 @@ function towerCanPlace(pos){
 function towerBoardHTML(){
  const t=towerState,map=TOWER_MAPS[t.map],path=map.path,placing=t.placement,selected=TOWER_TYPES[t.selected];
  const pathPoints=path.map(p=>(p[0]*100+50)+","+(p[1]*100+50)).join(" ");
- const circles=t.towers.map(x=>'<circle cx="'+(x.pos[0]*100)+'" cy="'+(x.pos[1]*100)+'" r="'+(TOWER_TYPES[x.type].range*100)+'" class="tower-range-ring"/>').join("");
- const towers=t.towers.map(x=>'<g class="tower-built-marker" transform="translate('+(x.pos[0]*100)+' '+(x.pos[1]*100)+')"><circle r="23" class="tower-built-base"/><text text-anchor="middle" dominant-baseline="central">'+TOWER_TYPES[x.type].icon+'</text></g>').join("");
+ const circles=t.towers.map(x=>'<circle cx="'+(x.pos[0]*100+50)+'" cy="'+(x.pos[1]*100+50)+'" r="'+(TOWER_TYPES[x.type].range*100)+'" class="tower-range-ring"/>').join("");
+ const towers=t.towers.map(x=>'<g class="tower-built-marker" transform="translate('+(x.pos[0]*100+50)+' '+(x.pos[1]*100+50)+')"><circle r="23" class="tower-built-base"/><text text-anchor="middle" dominant-baseline="central">'+TOWER_TYPES[x.type].icon+'</text></g>').join("");
  const preview=placing?'<circle cx="0" cy="0" r="'+(selected.range*100)+'" class="tower-range-preview" id="tower-range-preview" style="opacity:0"/><circle cx="0" cy="0" r="23" class="tower-placement-preview" id="tower-placement-preview" style="opacity:0"/>':"";
  const enemies=t.enemies.map(e=>{const p=towerPointAt(e.progress);return '<g class="tower-enemy-marker" data-enemy-marker="'+e.id+'" transform="translate('+(p[0]*100+50)+' '+(p[1]*100+50)+')"><text x="0" y="7" text-anchor="middle">👾</text><text x="0" y="-23" text-anchor="middle" class="tower-enemy-hp">'+e.hp+'♥</text></g>'}).join("");
  return '<div class="tower-board terrain-'+map.terrain+(placing?' tower-placement-active':'')+'"><svg class="tower-board-overlay" viewBox="0 0 800 500" preserveAspectRatio="none"><polyline points="'+pathPoints+'" class="tower-path-shadow"/><polyline points="'+pathPoints+'" class="tower-path-line"/>'+circles+towers+preview+enemies+'</svg><div class="tower-castle">🏰</div></div>';
@@ -2388,7 +2388,7 @@ function drawBrainDefense(){
    board.addEventListener("pointerleave",()=>{const a=m.querySelector("#tower-range-preview"),b=m.querySelector("#tower-placement-preview");if(a)a.style.opacity="0";if(b)b.style.opacity="0"});
    board.addEventListener("click",e=>{
     if(!t.placement)return;
-    const rect=board.getBoundingClientRect(),pos=[(e.clientX-rect.left)/rect.width*8,(e.clientY-rect.top)/rect.height*5],type=TOWER_TYPES[t.selected];
+    const rect=board.getBoundingClientRect(),pos=[(e.clientX-rect.left)/rect.width*8-.5,(e.clientY-rect.top)/rect.height*5-.5],type=TOWER_TYPES[t.selected];
     if(t.coins<type.cost)return toast("Not enough coins for that tower.");
     if(!towerCanPlace(pos))return toast("You can't place a tower on the path, too close to another tower, or too close to the edge.");
     t.coins-=type.cost;t.towers.push({type:t.selected,pos,nextShot:0});t.placement=false;drawBrainDefense();
