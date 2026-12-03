@@ -2337,7 +2337,7 @@ function drawBrainDefense(){
   const start=m.querySelector("#tower-start-round");
   if(start)start.onclick=()=>{
    t.phase="question";
-   if(t.round===0||!t.enemies.length)towerSpawnEnemies();
+   towerSpawnEnemies();
    t.roundQuestions=1+Math.floor(Math.random()*3);t.questionIndex=t.round*t.roundQuestions;
    drawBrainDefense();
   };
