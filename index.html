@@ -2230,52 +2230,61 @@ const TOWER_MAPS={
  frost:{name:"Frost Valley",emoji:"❄️",difficulty:"Hard",terrain:"frost",path:[[0,4],[1,4],[2,4],[2,3],[2,2],[1,2],[0,2],[0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1]]}
 };
 const TOWER_TYPES={
- archer:{name:"Archer",icon:"🏹",cost:20,range:2.5,damage:1,rate:1},
- mage:{name:"Mage",icon:"🔮",cost:30,range:2,damage:2,rate:1},
- cannon:{name:"Cannon",icon:"💣",cost:25,range:1.8,damage:3,rate:1}
+ archer:{name:"Archer",icon:"🏹",cost:20,range:2.5,damage:1,rate:850},
+ mage:{name:"Mage",icon:"🔮",cost:30,range:2,damage:2,rate:1100},
+ cannon:{name:"Cannon",icon:"💣",cost:25,range:1.8,damage:3,rate:1450}
 };
-let towerState=null;
+let towerState=null,towerLoop=null,towerLastTick=0;
+function towerStopLoop(){if(towerLoop){clearInterval(towerLoop);towerLoop=null}towerLastTick=0}
 function startBrainDefense(){
  if(!cur||!(cur.cards||[]).length)return toast("Add at least 4 flashcards to play Brain Tower Defense.");
  const cards=cur.cards.filter(gameCardOK);
  if(cards.length<4)return toast("Brain Tower Defense needs at least 4 readable flashcards.");
- towerState={cards:[...cards].sort(()=>Math.random()-.5),phase:"choose",map:"meadow",round:0,rounds:4,health:5,coins:0,selected:"archer",towers:[],enemies:[],nextEnemy:1,questionIndex:0,questionsThisRound:0,roundQuestions:0,placement:false};
+ towerStopLoop();
+ towerState={cards:[...cards].sort(()=>Math.random()-.5),phase:"choose",map:"meadow",round:0,rounds:4,health:5,coins:0,selected:"archer",towers:[],enemies:[],nextEnemy:1,quizIndex:0,roundQuestions:0,placement:false};
  drawBrainDefense();
 }
 function towerSpawnEnemies(){
  const t=towerState;if(!t)return;
- const count=1+Math.floor(t.round/2);
- for(let i=0;i<count;i++)t.enemies.push({id:t.nextEnemy++,progress:-i*.65,hp:3+Math.floor(t.round/2),maxHp:3+Math.floor(t.round/2)});
+ const count=3+t.round;
+ for(let i=0;i<count;i++)t.enemies.push({id:t.nextEnemy++,progress:-i*.72,hp:3+t.round,maxHp:3+t.round,lastShot:{}});
 }
 function towerDistance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
 function towerPointAt(progress){
  const path=TOWER_MAPS[towerState.map].path,p=Math.max(0,Math.min(path.length-1,progress)),i=Math.floor(p),f=p-i,a=path[i],b=path[Math.min(i+1,path.length-1)];
  return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
 }
-function towerResolveQuestion(correct){
- const t=towerState;if(!t)return;
- t.coins+=5+(correct?3:0);
- if(correct)toast("⭐ Correct! +8 coins.");else toast("Good try! +5 coins for answering.");
- const path=TOWER_MAPS[t.map].path;
- t.towers.forEach(tower=>{
-  const type=TOWER_TYPES[tower.type];
-  const target=t.enemies.filter(e=>e.progress>=0&&e.progress<path.length-1&&towerDistance(tower.pos,towerPointAt(e.progress))<=type.range).sort((a,b)=>b.progress-a.progress)[0];
-  if(target){target.hp-=type.damage;if(target.hp<=0){t.coins+=4;t.enemies=t.enemies.filter(e=>e.id!==target.id)}}
- });
- t.enemies.forEach(e=>{e.fromProgress=e.progress;e.progress+=.48});
- const escaped=t.enemies.filter(e=>e.progress>=path.length-1);
- if(escaped.length){t.health-=escaped.length;t.enemies=t.enemies.filter(e=>e.progress<path.length-1);toast("A monster reached your castle!")}
- t.questionIndex++;
- if(t.health<=0){t.phase="finished";drawBrainDefense();return}
- if(t.questionIndex>=t.roundQuestions){
-  t.round++;
-  if(t.round>=t.rounds){t.phase="finished"}
-  else{t.phase="build";t.enemies=[];t.placement=false}
- }else{
-  t.phase="question";
- }
+function towerFinishDefenseRound(){
+ const t=towerState;if(!t||t.phase!=="defense")return;
+ towerStopLoop();
+ t.phase="quiz";t.quizIndex=0;t.roundQuestions=1+Math.floor(Math.random()*3);
  drawBrainDefense();
+ toast("Round cleared! Answer the questions to earn coins.");
 }
+function towerDefenseTick(){
+ const t=towerState;if(!t||t.phase!=="defense")return;
+ const now=performance.now(),dt=Math.min(.12,(now-towerLastTick)/1000||0);towerLastTick=now;
+ const path=TOWER_MAPS[t.map].path;
+ t.enemies.forEach(e=>{e.progress+=.62*dt});
+ // Each tower automatically fires at the nearest enemy in range on its own firing timer.
+ t.towers.forEach((tower,ti)=>{
+  const type=TOWER_TYPES[tower.type];
+  if(!tower.nextShot)tower.nextShot=now;
+  if(now<tower.nextShot)return;
+  const target=t.enemies.filter(e=>e.progress>=0&&e.progress<path.length-1&&towerDistance(tower.pos,towerPointAt(e.progress))<=type.range).sort((x,y)=>y.progress-x.progress)[0];
+  if(target){target.hp-=type.damage;tower.nextShot=now+type.rate;if(target.hp<=0){t.coins+=4;t.enemies=t.enemies.filter(e=>e.id!==target.id);toast("Monster defeated! +4 coins.")}}
+ });
+ const escaped=t.enemies.filter(e=>e.progress>=path.length-1);
+ if(escaped.length){t.health-=escaped.length;t.enemies=t.enemies.filter(e=>e.progress<path.length-1);toast("A monster reached your castle!");}
+ const board=document.querySelector("#tower-modal .tower-board-overlay");
+ if(board){
+  t.enemies.forEach(e=>{const el=board.querySelector('[data-enemy-marker="'+e.id+'"]');if(!el)return;const p=towerPointAt(e.progress);el.setAttribute("transform","translate("+(p[0]*100+50)+" "+(p[1]*100+50)+")");const hp=el.querySelector(".tower-enemy-hp");if(hp)hp.textContent=e.hp+"♥"});
+  board.querySelectorAll("[data-enemy-marker]").forEach(el=>{if(!t.enemies.some(e=>String(e.id)===el.dataset.enemyMarker))el.remove()});
+ }
+ if(t.health<=0){towerStopLoop();t.phase="finished";drawBrainDefense();return}
+ if(!t.enemies.length)towerFinishDefenseRound();
+}
+function towerStartDefenseLoop(){towerStopLoop();towerLastTick=performance.now();towerLoop=setInterval(towerDefenseTick,50)}
 function towerBoardHTML(){
  const t=towerState,map=TOWER_MAPS[t.map],path=map.path,placing=t.placement,selected=TOWER_TYPES[t.selected],cells=[];
  for(let r=0;r<5;r++)for(let c=0;c<8;c++){
@@ -2285,67 +2294,65 @@ function towerBoardHTML(){
  const pathPoints=path.map(p=>(p[0]*100+50)+","+(p[1]*100+50)).join(" ");
  const circles=t.towers.map(x=>'<circle cx="'+(x.pos[0]*100+50)+'" cy="'+(x.pos[1]*100+50)+'" r="'+(TOWER_TYPES[x.type].range*100)+'" class="tower-range-ring"/>').join("");
  const preview=placing?'<circle cx="50" cy="50" r="'+(selected.range*100)+'" class="tower-range-preview" id="tower-range-preview" style="opacity:0"/>':"";
- const enemies=t.enemies.map(e=>{
-  const p=towerPointAt(e.progress);
-  const from=towerPointAt(e.fromProgress??e.progress);
-  return '<g class="tower-enemy-marker" data-enemy-marker="'+e.id+'" style="transform:translate('+(from[0]*100+50)+'px,'+(from[1]*100+50)+'px)"><text x="0" y="7" text-anchor="middle">👾</text><text x="0" y="-23" text-anchor="middle" class="tower-enemy-hp">'+e.hp+'♥</text></g>';
- }).join("");
+ const enemies=t.enemies.map(e=>{const p=towerPointAt(e.progress);return '<g class="tower-enemy-marker" data-enemy-marker="'+e.id+'" transform="translate('+(p[0]*100+50)+' '+(p[1]*100+50)+')"><text x="0" y="7" text-anchor="middle">👾</text><text x="0" y="-23" text-anchor="middle" class="tower-enemy-hp">'+e.hp+'♥</text></g>'}).join("");
  return '<div class="tower-board terrain-'+map.terrain+'"><div class="tower-board-grid">'+cells.join("")+'</div><svg class="tower-board-overlay" viewBox="0 0 800 500" preserveAspectRatio="none"><polyline points="'+pathPoints+'" class="tower-path-shadow"/><polyline points="'+pathPoints+'" class="tower-path-line"/>'+circles+preview+enemies+'</svg><div class="tower-castle">🏰</div></div>';
 }
 function towerTypeButtons(){
- return Object.entries(TOWER_TYPES).map(([id,x])=>'<button class="alt tower-build '+(towerState.selected===id?"selected":"")+'" data-tower-type="'+id+'">'+x.icon+' '+x.name+'<small>'+x.cost+' coins · '+x.damage+' damage · range '+x.range+'</small></button>').join("");
+ return Object.entries(TOWER_TYPES).map(([id,x])=>'<button type="button" class="alt tower-build '+(towerState.selected===id?"selected":"")+'" data-tower-type="'+id+'">'+x.icon+' '+x.name+'<small>'+x.cost+' coins · '+x.damage+' damage · range '+x.range+'</small></button>').join("");
 }
 function drawBrainDefense(){
  const t=towerState;if(!t)return;
  const m=document.getElementById("tower-modal")||document.createElement("div");m.id="tower-modal";m.className="modal";
  const map=TOWER_MAPS[t.map];
  if(t.phase==="choose"){
-  m.innerHTML='<div class="panel tower-panel tower-game-panel"><div class="row"><h2>🗺️ Choose Your Map</h2><button class="alt" id="tower-close">✕</button></div><p class="mute">Each map has a different monster route and difficulty.</p><div class="tower-choice-maps">'+Object.entries(TOWER_MAPS).map(([id,x])=>'<button class="tower-map-card '+(id===t.map?"selected":"")+'" data-map="'+id+'"><span class="tower-map-art terrain-'+x.terrain+'">'+x.emoji+'</span><b>'+x.name+'</b><span class="tower-difficulty difficulty-'+x.difficulty.toLowerCase()+'">'+x.difficulty+'</span><small>'+x.path.length+' path sections</small></button>').join("")+'</div><button id="tower-map-confirm" class="tower-primary">Continue with '+map.name+'</button></div>';
+  m.innerHTML='<div class="panel tower-panel tower-game-panel"><div class="row"><h2>🗺️ Choose Your Map</h2><button type="button" class="alt" id="tower-close">✕</button></div><p class="mute">Each map has a different monster route and difficulty.</p><div class="tower-choice-maps">'+Object.entries(TOWER_MAPS).map(([id,x])=>'<button type="button" class="tower-map-card '+(id===t.map?"selected":"")+'" data-map="'+id+'"><span class="tower-map-art terrain-'+x.terrain+'">'+x.emoji+'</span><b>'+x.name+'</b><span class="tower-difficulty difficulty-'+x.difficulty.toLowerCase()+'">'+x.difficulty+'</span><small>'+x.path.length+' path sections</small></button>').join("")+'</div><button type="button" id="tower-map-confirm" class="tower-primary">Continue with '+map.name+'</button></div>';
  }else if(t.phase==="finished"){
   const won=t.health>0;
-  m.innerHTML='<div class="panel tower-panel"><div class="row"><h2>'+(won?"🏰 Castle defended!":"🛠️ Castle needs repairs!")+'</h2><button class="alt" id="tower-close">✕</button></div><div class="tower-result">'+(won?"🏆":"🛡️")+'</div><h3>'+(won?"You defended all four rounds!":"Good effort, commander!")+'</h3><p>Coins earned: <b>'+t.coins+'</b> · Castle hearts: <b>'+Math.max(0,t.health)+'</b></p><button id="tower-done">Collect rewards</button></div>';
+  m.innerHTML='<div class="panel tower-panel"><div class="row"><h2>'+(won?"🏰 Castle defended!":"🛠️ Castle needs repairs!")+'</h2><button type="button" class="alt" id="tower-close">✕</button></div><div class="tower-result">'+(won?"🏆":"🛡️")+'</div><h3>'+(won?"You defended all four rounds!":"Good effort, commander!")+'</h3><p>Coins earned: <b>'+t.coins+'</b> · Castle hearts: <b>'+Math.max(0,t.health)+'</b></p><button type="button" id="tower-done">Collect rewards</button></div>';
  }else{
-  const build=t.phase==="build"||t.phase==="deploy",card=t.cards[t.questionIndex%t.cards.length];
+  const build=t.phase==="build"||t.phase==="deploy",quiz=t.phase==="quiz",card=t.cards[t.quizIndex%t.cards.length];
   const distractors=t.cards.filter(x=>x!==card).map(x=>x.back),choices=[card.back,...distractors.sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
   const roundLabel=t.round+1;
-  m.innerHTML='<div class="panel tower-panel tower-game-panel"><div class="row"><h2>🏰 Brain Tower Defense</h2><button class="alt" id="tower-close">✕</button></div><div class="tower-stats"><span>❤️ '+t.health+'/5</span><span>🪙 '+t.coins+'</span><span>🌊 Round '+roundLabel+'/'+t.rounds+'</span></div>'+
-  '<p class="mute tower-help">'+(build?"Select a tower, place it anywhere on the map, then start the round.":"Monsters walk along the winding path. Towers automatically attack enemies in range.")+'</p>'+
+  m.innerHTML='<div class="panel tower-panel tower-game-panel"><div class="row"><h2>🏰 Brain Tower Defense</h2><button type="button" class="alt" id="tower-close">✕</button></div><div class="tower-stats"><span>❤️ '+t.health+'/5</span><span>🪙 '+t.coins+'</span><span>🌊 Round '+roundLabel+'/'+t.rounds+'</span></div>'+
+  '<p class="mute tower-help">'+(build?"Select a tower, place it anywhere on the map, then start the round.":quiz?"Round complete! Answer these questions to earn coins for your next defenses.":"Monsters are moving automatically along the path. Your towers automatically attack enemies in range.")+'</p>'+
   towerBoardHTML()+
-  '<div class="tower-build-row">'+towerTypeButtons()+'</div>'+
-  '<p class="tower-damage-note">Selected: <b>'+TOWER_TYPES[t.selected].name+'</b> · Damage: <b>'+TOWER_TYPES[t.selected].damage+'</b> per shot · Range: <b>'+TOWER_TYPES[t.selected].range+'</b> tiles</p>'+
-  (build?'<button id="tower-place-toggle" class="alt">'+(t.placement?"Cancel placement":"📍 Place selected tower")+'</button><button id="tower-start-round" class="tower-primary" '+(t.towers.length===0?"disabled":"")+'>'+(t.round===0?"Start first round":"Start round "+roundLabel)+'</button>':'<div class="tower-question"><p class="mute">Question '+(t.questionIndex-t.round*t.roundQuestions+1)+' of '+t.roundQuestions+'</p><h3>'+esc(card.front)+'</h3><div class="tower-answers">'+choices.map((x,i)=>'<button class="alt" data-tower-answer="'+i+'" data-answer-value="'+(x===card.back?"yes":"no")+'">'+esc(x)+'</button>').join("")+'</div><p class="mute">Every answer earns 5 coins, with 3 bonus coins for a correct answer.</p></div>')+'</div>';
+  (build?'<div class="tower-build-row">'+towerTypeButtons()+'</div><p class="tower-damage-note">Selected: <b>'+TOWER_TYPES[t.selected].name+'</b> · Damage: <b>'+TOWER_TYPES[t.selected].damage+'</b> per shot · Range: <b>'+TOWER_TYPES[t.selected].range+'</b> tiles</p><button type="button" id="tower-place-toggle" class="alt">'+(t.placement?"Cancel placement":"📍 Place selected tower")+'</button><button type="button" id="tower-start-round" class="tower-primary" '+(t.towers.length===0?"disabled":"")+'>'+(t.round===0?"Start first round":"Start round "+roundLabel)+'</button>':
+  quiz?'<div class="tower-question"><p class="mute">Question '+(t.quizIndex+1)+' of '+t.roundQuestions+'</p><h3>'+esc(card.front)+'</h3><div class="tower-answers">'+choices.map((x,i)=>'<button type="button" class="alt" data-tower-answer="'+i+'" data-answer-value="'+(x===card.back?"yes":"no")+'">'+esc(x)+'</button>').join("")+'</div><p class="mute">Every answer earns 5 coins, with 3 bonus coins for a correct answer.</p></div>':'<div class="tower-defense-status"><b>⚔️ Defending the castle!</b><p class="mute">Watch your towers fire and stop every monster. The quiz appears automatically when the round is over.</p></div>')+'</div>';
  }
  if(!m.isConnected)document.body.appendChild(m);
- // Tower Defense is rendered dynamically; keep every game control from submitting any surrounding form.
  m.querySelectorAll("button").forEach(b=>{b.type="button";b.addEventListener("click",e=>e.preventDefault(),{once:true})});
- m.querySelectorAll("[data-enemy-marker]").forEach(el=>{const enemy=t.enemies.find(e=>String(e.id)===el.dataset.enemyMarker);if(enemy&&enemy.fromProgress!==undefined){const p=towerPointAt(enemy.progress);requestAnimationFrame(()=>{el.style.transform="translate("+(p[0]*100+50)+"px,"+(p[1]*100+50)+"px)"});delete enemy.fromProgress}});
- m.querySelector("#tower-close").onclick=()=>{m.remove();towerState=null};
+ m.querySelector("#tower-close").onclick=()=>{towerStopLoop();m.remove();towerState=null};
  if(t.phase==="choose"){
   m.querySelectorAll("[data-map]").forEach(b=>b.onclick=()=>{t.map=b.dataset.map;drawBrainDefense()});
   m.querySelector("#tower-map-confirm").onclick=()=>{t.phase="deploy";t.coins=30;t.health=5;t.round=0;drawBrainDefense()};
  }else if(t.phase==="finished"){
-  m.querySelector("#tower-done").onclick=()=>{if(t.health>0){markActive("game");markActive("tower");toast("🏅 Defense rewards collected!")}m.remove();towerState=null};
+  m.querySelector("#tower-done").onclick=()=>{towerStopLoop();if(t.health>0){markActive("game");markActive("tower");toast("🏅 Defense rewards collected!")}m.remove();towerState=null};
+ }else if(t.phase==="defense"){
+  // Keep the autonomous movement loop alive while the defense screen is open.
+  if(!towerLoop)towerStartDefenseLoop();
+ }else if(t.phase==="quiz"){
+  m.querySelectorAll("[data-tower-answer]").forEach(b=>b.onclick=()=>{
+   t.coins+=5+(b.dataset.answerValue==="yes"?3:0);
+   toast(b.dataset.answerValue==="yes"?"⭐ Correct! +8 coins.":"Good try! +5 coins.");
+   t.quizIndex++;
+   if(t.quizIndex>=t.roundQuestions){
+    t.round++;
+    if(t.round>=t.rounds)t.phase="finished";else{t.phase="build";t.enemies=[];t.placement=false}
+   }
+   drawBrainDefense();
+  });
  }else{
   m.querySelectorAll("[data-tower-type]").forEach(b=>b.onclick=()=>{t.selected=b.dataset.towerType;drawBrainDefense()});
-  m.querySelectorAll("[data-tile]").forEach(b=>{b.addEventListener("mouseenter",()=>{const ring=m.querySelector("#tower-range-preview");if(ring&&t.placement){const pos=b.dataset.tile.split(",").map(Number);ring.setAttribute("cx",pos[0]*100+50);ring.setAttribute("cy",pos[1]*100+50);ring.style.opacity="1"}});b.addEventListener("focus",()=>{const ring=m.querySelector("#tower-range-preview");if(ring&&t.placement){const pos=b.dataset.tile.split(",").map(Number);ring.setAttribute("cx",pos[0]*100+50);ring.setAttribute("cy",pos[1]*100+50);ring.style.opacity="1"}});b.onclick=()=>{
-   const pos=b.dataset.tile.split(",").map(Number),existing=t.towers.find(x=>x.pos[0]===pos[0]&&x.pos[1]===pos[1]);
-   if(existing)return toast("That tile already has a tower.");
-   if(!t.placement)return toast("Choose Place selected tower first.");
-   const type=TOWER_TYPES[t.selected];if(t.coins<type.cost)return toast("Not enough coins for that tower.");
-   t.coins-=type.cost;t.towers.push({type:t.selected,pos});t.placement=false;drawBrainDefense();
-  }});
-  const toggle=m.querySelector("#tower-place-toggle");
-  if(toggle)toggle.onclick=()=>{t.placement=!t.placement;drawBrainDefense()};
-  const start=m.querySelector("#tower-start-round");
-  if(start)start.onclick=()=>{
-   t.phase="question";
-   towerSpawnEnemies();
-   t.roundQuestions=1+Math.floor(Math.random()*3);t.questionIndex=t.round*t.roundQuestions;
-   drawBrainDefense();
-  };
-  m.querySelectorAll("[data-tower-answer]").forEach(b=>b.onclick=()=>towerResolveQuestion(b.dataset.answerValue==="yes"));
+  m.querySelectorAll("[data-tile]").forEach(b=>{
+   b.addEventListener("mouseenter",()=>{const ring=m.querySelector("#tower-range-preview");if(ring&&t.placement){const pos=b.dataset.tile.split(",").map(Number);ring.setAttribute("cx",pos[0]*100+50);ring.setAttribute("cy",pos[1]*100+50);ring.style.opacity="1"}});
+   b.addEventListener("focus",()=>{const ring=m.querySelector("#tower-range-preview");if(ring&&t.placement){const pos=b.dataset.tile.split(",").map(Number);ring.setAttribute("cx",pos[0]*100+50);ring.setAttribute("cy",pos[1]*100+50);ring.style.opacity="1"}});
+   b.onclick=()=>{const pos=b.dataset.tile.split(",").map(Number),existing=t.towers.find(x=>x.pos[0]===pos[0]&&x.pos[1]===pos[1]);if(existing)return toast("That tile already has a tower.");if(!t.placement)return toast("Choose Place selected tower first.");const type=TOWER_TYPES[t.selected];if(t.coins<type.cost)return toast("Not enough coins for that tower.");t.coins-=type.cost;t.towers.push({type:t.selected,pos,nextShot:0});t.placement=false;drawBrainDefense()};
+  });
+  const toggle=m.querySelector("#tower-place-toggle");if(toggle)toggle.onclick=()=>{t.placement=!t.placement;drawBrainDefense()};
+  const start=m.querySelector("#tower-start-round");if(start)start.onclick=()=>{t.phase="defense";towerSpawnEnemies();drawBrainDefense();towerStartDefenseLoop()};
  }
-}function renderAvatarStudio(){
+}
+function renderAvatarStudio(){
  if(!avatarDraft)return;
  app.innerHTML='<section class="avatar-studio"><div class="avatar-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2>🎨 Avatar Studio</h2><p class="mute">Create a character that feels like you — or something completely different.</p></div><button class="alt" id="avatar-reset">↺ Reset</button></div><div class="avatar-layout"><aside class="avatar-preview-card"><div class="avatar-preview-label">LIVE PREVIEW</div><div id="avatar-preview">'+avatarPreviewHTML()+'</div><p class="avatar-preview-name">'+avatarBase()[2]+' adventurer</p><p class="mute">Your avatar is saved privately to your StudySpark account.</p><button id="avatar-save" class="avatar-save">Save avatar</button><p id="avatar-status" class="mute" aria-live="polite"></p></aside><div class="avatar-controls">'+avatarOptionGroup("1. Choose your base",AVATAR_BASES,"base",avatarDraft.base)+avatarOptionGroup("2. Choose a color",AVATAR_COLORS,"color",avatarDraft.color)+avatarOptionGroup("3. Add a head accessory",AVATAR_ACCESSORIES,"accessory",avatarDraft.accessory)+avatarOptionGroup("4. Add glasses",[["none","No glasses"],["👓","Glasses"],["🕶️","Sunglasses"],["🥽","Goggles"],["🤓","Nerdy"]],"glasses",avatarDraft.glasses)+avatarOptionGroup("5. Pick an outfit",AVATAR_OUTFITS,"outfit",avatarDraft.outfit)+avatarOptionGroup("6. Choose a background",AVATAR_BACKGROUNDS,"background",avatarDraft.background)+'</div></div></section>';
  app.querySelectorAll("[data-avatar-field]").forEach(b=>b.onclick=()=>{avatarDraft[b.dataset.avatarField]=b.dataset.avatarValue;renderAvatarStudio()});
