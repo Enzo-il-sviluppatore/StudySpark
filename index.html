@@ -2416,13 +2416,6 @@ function drawBrainDefense(){
   const start=m.querySelector("#tower-start-round");if(start)start.onclick=()=>{t.phase="defense";towerSpawnEnemies();drawBrainDefense();towerStartDefenseLoop()};
  }
 }
-function renderAvatarStudio(){
- if(!avatarDraft)return;
- app.innerHTML='<section class="avatar-studio"><div class="avatar-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2>🎨 Avatar Studio</h2><p class="mute">Create a character that feels like you — or something completely different.</p></div><button class="alt" id="avatar-reset">↺ Reset</button></div><div class="avatar-layout"><aside class="avatar-preview-card"><div class="avatar-preview-label">LIVE PREVIEW</div><div id="avatar-preview">'+avatarPreviewHTML()+'</div><p class="avatar-preview-name">'+avatarBase()[2]+' adventurer</p><p class="mute">Your avatar is saved privately to your StudySpark account.</p><button id="avatar-save" class="avatar-save">Save avatar</button><p id="avatar-status" class="mute" aria-live="polite"></p></aside><div class="avatar-controls">'+avatarOptionGroup("1. Choose your base",AVATAR_BASES,"base",avatarDraft.base)+avatarOptionGroup("2. Choose a color",AVATAR_COLORS,"color",avatarDraft.color)+avatarOptionGroup("3. Add a head accessory",AVATAR_ACCESSORIES,"accessory",avatarDraft.accessory)+avatarOptionGroup("4. Add glasses",[["none","No glasses"],["👓","Glasses"],["🕶️","Sunglasses"],["🥽","Goggles"],["🤓","Nerdy"]],"glasses",avatarDraft.glasses)+avatarOptionGroup("5. Pick an outfit",AVATAR_OUTFITS,"outfit",avatarDraft.outfit)+avatarOptionGroup("6. Choose a background",AVATAR_BACKGROUNDS,"background",avatarDraft.background)+'</div></div></section>';
- app.querySelectorAll("[data-avatar-field]").forEach(b=>b.onclick=()=>{avatarDraft[b.dataset.avatarField]=b.dataset.avatarValue;renderAvatarStudio()});
- $("#avatar-reset").onclick=()=>{avatarDraft=defaultAvatar();renderAvatarStudio()};
- $("#avatar-save").onclick=saveAvatar;
-}
 async function saveAvatar(){
  if(!user||avatarBusy)return;
  avatarBusy=true;const b=$("#avatar-save"),status=$("#avatar-status");b.disabled=true;b.textContent="Saving…";
