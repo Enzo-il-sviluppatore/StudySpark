@@ -1540,6 +1540,8 @@ $("#privacy").onclick=openPrivacy;
 const XC={},XQ={},XSTYLES=[["simpler","🧒 Simpler"],["analogy","🔗 Analogy"],["example","📌 Example"],["steps","🪜 Steps"],["memory","🧠 Memory trick"]];
 const XTAG={simpler:"in simple words",analogy:"as an analogy",example:"example",steps:"step by step",memory:"memory trick"};
 function openExplain(item){
+  item=item&&typeof item==="object"?item:{};
+  item={...item,a:String(item.a||item.term||item.word||item.front||item.b||item.explanation||item.definition||"").trim(),b:String(item.b||item.explanation||item.definition||item.back||"").trim()};
   if(!user)return toast("Sign in to use this.");
   stopListen();const old=$("#sm");if(old)old.remove();
   const canAdd=!!(cur&&cur.id&&!cur.shared);let last=null,added=false,addedQ=false,genQ=null;
@@ -1565,8 +1567,11 @@ function openExplain(item){
       $("#xfb").focus();return;
     }
     if(id==="xq"){
-      const key=item.a+"|"+(item.b||"");e.target.disabled=true;$("#xqo").textContent="Writing questions…";
-      try{const r=XQ[key]||(XQ[key]=(await ai("/quizgen",{item:{kind:item.kind,a:item.a,b:item.b||""},title:cur?.title||""})).quiz);genQ=r;
+      const source=String(item.a||item.term||item.word||item.front||item.b||item.explanation||item.definition||"").trim();
+      if(!source){toast("There is no readable text in this item yet. Add notes or flashcards first.");return}
+      const detail=String(item.b||item.explanation||item.definition||item.back||"").trim();
+      const key=source+"|"+detail;e.target.disabled=true;$("#xqo").textContent="Writing questions…";
+      try{const r=XQ[key]||(XQ[key]=(await ai("/quizgen",{item:{kind:item.kind,a:source,b:detail},title:cur?.title||""})).quiz);genQ=r;
         if(m.isConnected){$("#xqo").innerHTML=r.map((q,i)=>`<div class="item" style="white-space:normal;margin:10px 0"><b>${i+1}. ${esc(q.q)}</b>${q.type==="multi"?" <i>(select all that apply)</i>":""}${q.type==="written"?"":q.options.map((o,k)=>`<div class="o">${String.fromCharCode(65+k)}. ${esc(o)}</div>`).join("")}<details><summary>Show answer</summary>${q.type==="written"?esc(q.sample):q.type==="multi"?q.answers.map(k=>String.fromCharCode(65+k)).join(", "):String.fromCharCode(65+q.answer)}${q.explain?`<br><i>${esc(q.explain)}</i>`:""}</details></div>`).join("")+`<p><button id="xqa">➕ Add ${r.length} question${r.length===1?"":"s"} to my quiz</button></p>`}}
       catch(x){if(m.isConnected)$("#xqo").textContent="";toast(x.message)}
       if($("#xq"))$("#xq").disabled=false;return;
