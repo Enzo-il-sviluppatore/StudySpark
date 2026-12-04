@@ -155,3 +155,10 @@ body.ai-mode #shell main{max-width:1050px;margin:0 auto;width:100%;padding-top:c
 .avatar-color-dot{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--swatch);border:1px solid #64748b66}
 .avatar-preview-card{align-self:start}
 @media(max-width:700px){.avatar-layout{grid-template-columns:1fr}.avatar-preview-card{position:relative;top:auto}.avatar-human-art{height:270px}}
+
+/* Generated avatar-piece thumbnails */
+.avatar-choice-image{display:block;width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 2px 2px #17203320)}
+.avatar-choice:has(.avatar-choice-image){min-height:88px;gap:4px;padding:6px 8px}
+.avatar-choice:has(.avatar-choice-image) span{font-size:11px;line-height:1.2}
+.avatar-choice:has(.avatar-choice-image) img{max-width:100%}
+.avatar-human-art image{pointer-events:none}
