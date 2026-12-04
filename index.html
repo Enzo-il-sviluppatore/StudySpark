@@ -1073,6 +1073,7 @@ function renderSide(){
   const sb=x=>{const d=daysLeft(x);return `<button class="sl ${cur&&cur.id===x.id?"on":""}" data-set="${esc(x.id)}" ${st()}>${icon(x.title)} ${esc(short(x.title,28))}${d!=null&&d>=0?`<small>${d}d</small>`:""}</button>`};
   n.innerHTML=(cur?`<div class="sh">${esc(short(cur.title,32))}</div>`+P.map(tb).join("")+(M.length?`<button class="sl" data-act="more" ${st()} aria-expanded="${showM}">${showM?"▾":"▸"} More</button>`+(showM?M.map(tb).join(""):""):""):"")
    +(user?'<div class="sh">Your sets</div>'+(shown.map(sb).join("")||'<p class="mute" style="padding:6px">No sets yet.</p>')+(L.length>5?`<button class="sl" data-act="all" ${st()}>${sideAll?"Show fewer":"Show all ("+L.length+")"}</button>`:""):"");
+  n.querySelectorAll("button").forEach(b=>b.onclick=()=>handleSideButton(b));
 }
 $("#more").onclick=()=>{const m=$("#moremenu");m.hidden=!m.hidden;$("#more").setAttribute("aria-expanded",String(!m.hidden))};
 $("#moremenu").onclick=()=>{$("#moremenu").hidden=true;$("#more").setAttribute("aria-expanded","false")};
@@ -1093,7 +1094,6 @@ function handleSideButton(b){
   closeSide();
 }
 $("#snav").onclick=null;
-$("#snav").querySelectorAll("button").forEach(b=>b.onclick=()=>handleSideButton(b));
 {const sh=()=>document.documentElement.style.setProperty("--hh",$("header").offsetHeight+"px");sh();addEventListener("resize",sh)}
 
 function dashHtml(){
