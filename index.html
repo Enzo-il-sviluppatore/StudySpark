@@ -1092,7 +1092,7 @@ function handleSideButton(b){
   else if(b.dataset.set){cur=sets.find(x=>x.id===b.dataset.set);tab="notes";study()}
   closeSide();
 }
-$("#snav").onclick=e=>handleSideButton(e.target.closest("button"));
+$("#snav").onclick=null;
 $("#snav").querySelectorAll("button").forEach(b=>b.onclick=()=>handleSideButton(b));
 {const sh=()=>document.documentElement.style.setProperty("--hh",$("header").offsetHeight+"px");sh();addEventListener("resize",sh)}
 
