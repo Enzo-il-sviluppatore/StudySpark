@@ -1080,7 +1080,8 @@ let sideMore=false,sideAll=false;
 const closeSide=()=>{$("#side").classList.remove("open");$("#scrim").classList.remove("on")};
 $("#menu").onclick=()=>{$("#side").classList.toggle("open");$("#scrim").classList.toggle("on")};
 $("#scrim").onclick=closeSide;
-$("#snav").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+function handleSideButton(b){
+  if(!b)return;
   if(b.dataset.act==="more"){sideMore=!sideMore;renderSide();return}
   if(b.dataset.act==="all"){sideAll=!sideAll;renderSide();return}
   if(b.dataset.go==="social"){openSocial();closeSide();return}
@@ -1089,7 +1090,10 @@ $("#snav").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   else if(b.dataset.act==="share")openShare();
   else if(b.dataset.tab){tab=b.dataset.tab;study()}
   else if(b.dataset.set){cur=sets.find(x=>x.id===b.dataset.set);tab="notes";study()}
-  closeSide()};
+  closeSide();
+}
+$("#snav").onclick=e=>handleSideButton(e.target.closest("button"));
+$("#snav").querySelectorAll("button").forEach(b=>b.onclick=()=>handleSideButton(b));
 {const sh=()=>document.documentElement.style.setProperty("--hh",$("header").offsetHeight+"px");sh();addEventListener("resize",sh)}
 
 function dashHtml(){
@@ -1293,13 +1297,17 @@ $("#badges").onclick=()=>{
   <div class="achievement-days"><b>Last 14 days</b><div role="img" aria-label="You studied on ${days.filter(Boolean).length} of the last 14 days">${days.map(on=>`<span class="dot ${on?"on":""}"></span>`).join("")}</div></div>
   <div class="achievement-filters" role="group" aria-label="Filter achievements"><button class="alt on" data-bfilter="all" aria-pressed="true">All (${total})</button><button class="alt" data-bfilter="earned" aria-pressed="false">Earned (${earned})</button><button class="alt" data-bfilter="locked" aria-pressed="false">Locked (${total-earned})</button></div>
   <div class="bgrid" id="achievement-grid">${achievementCards()}</div></div>`;
-  m.onclick=e=>{
-   if(e.target===m||e.target.id==="sx"){m.remove();return}
-   const b=e.target.closest("[data-bfilter]");if(!b)return;
+  const applyBadgeFilter=b=>{
+   if(!b)return;
    const filter=b.dataset.bfilter;
    m.querySelectorAll("[data-bfilter]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on))});
    m.querySelector("#achievement-grid").innerHTML=achievementCards(filter);
   };
+  m.onclick=e=>{
+   if(e.target===m||e.target.id==="sx"){m.remove();return}
+   applyBadgeFilter(e.target.closest("[data-bfilter]"));
+  };
+  m.querySelectorAll("[data-bfilter]").forEach(b=>b.onclick=()=>applyBadgeFilter(b));
   document.body.appendChild(m);$("#sx").focus();
 };
 
