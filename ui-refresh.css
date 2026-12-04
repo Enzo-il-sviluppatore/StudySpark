@@ -139,3 +139,19 @@ body.ai-mode #shell main{max-width:1050px;margin:0 auto;width:100%;padding-top:c
 .tower-built-base{fill:#55469a;stroke:#ddd6fe;stroke-width:4}
 .tower-placement-preview{fill:#22c55e55;stroke:#86efac;stroke-width:4;stroke-dasharray:7 5}
 .tower-placement-active{cursor:crosshair}
+
+
+/* Modular humanoid avatar layers */
+.avatar-stage{position:relative;display:grid;place-items:center;min-height:290px;overflow:hidden;background:var(--avatar-bg);border-radius:22px}
+.avatar-human-art{position:relative;z-index:1;width:min(100%,250px);height:300px;overflow:visible;filter:drop-shadow(0 8px 8px #24364a18)}
+.avatar-sparkle{z-index:2}
+.avatar-controls{display:grid;gap:18px}
+.avatar-option{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.avatar-option h3{margin:0 0 10px;font-size:14px}
+.avatar-choice-grid{display:flex;flex-wrap:wrap;gap:8px}
+.avatar-choice{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:7px 11px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--text);font-size:12px}
+.avatar-choice.selected{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card));box-shadow:0 0 0 1px var(--brand)}
+.avatar-choice-icon{font-size:17px}
+.avatar-color-dot{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--swatch);border:1px solid #64748b66}
+.avatar-preview-card{align-self:start}
+@media(max-width:700px){.avatar-layout{grid-template-columns:1fr}.avatar-preview-card{position:relative;top:auto}.avatar-human-art{height:270px}}
